@@ -114,6 +114,7 @@ summary.plain::-webkit-details-marker{display:none}
 .tip{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}
 .yt{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 .demo{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.demo>*{min-width:0}.demo .btn,.demo button{max-width:100%}
 .demo svg{width:120px;height:110px;background:var(--bg);border-radius:12px}
 .demo .fig{stroke:var(--ink);stroke-width:4;stroke-linecap:round;fill:none}
 .demo .fig2{stroke:var(--muted);stroke-width:4;stroke-linecap:round;fill:none;opacity:.55}
@@ -425,7 +426,21 @@ const POSES={
  plank:{A:{h:[84,64],n:[76,70],p:[48,74],k:[30,80],a:[12,86],e:[76,90],w:[88,90]},B:{p:[48,70]}},
  crunch:{A:{h:[52,30],n:[52,38],p:[50,66],k:[50,92],a:[30,92],e:[58,34],w:[52,28]},B:{h:[74,64],n:[68,56],e:[66,70],w:[72,64]},cable:[52,-10]},
  kneeraise:{A:{h:[50,16],n:[50,24],p:[50,54],k:[50,72],a:[50,90],e:[50,10],w:[50,-2]},B:{k:[66,46],a:[66,66]},props:'<rect class="prop" x="30" y="-4" width="40" height="3"/>'},
- pallof:{A:{...ST,e:[54,36],w:[56,34]},B:{e:[64,34],w:[78,34]},cable:[100,34]}
+ pallof:{A:{...ST,e:[54,36],w:[56,34]},B:{e:[64,34],w:[78,34]},cable:[100,34]},
+ st_quad:{A:{...ST,k2:[50,72],a2:[36,56],e:[44,40],w:[38,56],e2:[60,32],w2:[72,30]},B:{a2:[34,50],w:[36,50]},props:'<rect class="prop" x="74" y="10" width="4" height="83"/>'},
+ st_ham:{A:{h:[64,24],n:[58,31],p:[40,52],k:[40,72],a:[40,92],k2:[60,58],a2:[80,60],e:[64,42],w:[70,52]},B:{h:[70,32],n:[62,37],w:[75,56],e:[67,47]},props:'<rect class="prop" x="74" y="62" width="20" height="31" rx="2"/>'},
+ st_fig4:{A:{h:[14,84],n:[22,87],p:[50,88],k:[62,66],a:[76,86],k2:[66,62],a2:[60,72],e:[40,74],w:[60,68]},B:{k:[58,62],a:[72,82],k2:[62,58],a2:[56,68],w:[56,64]}},
+ st_hip:{A:{h:[48,28],n:[48,37],p:[48,66],k:[66,72],a:[66,92],k2:[34,92],a2:[16,92],e:[42,52],w:[48,62]},B:{h:[53,30],n:[53,39],p:[53,68],e:[47,54],w:[53,64]}},
+ st_calf:{A:{h:[74,22],n:[70,30],p:[52,56],k:[42,74],a:[30,92],k2:[64,72],a2:[68,92],e:[78,38],w:[88,32]},B:{h:[77,24],n:[73,32],p:[56,58],k:[45,75]},props:'<rect class="prop" x="90" y="0" width="6" height="93"/>'},
+ st_chest:{A:{...ST,e:[34,22],w:[34,8],k:[58,72],a:[62,92]},B:{h:[54,12],n:[54,21],p:[52,52],e:[34,22],w:[34,8]},props:'<rect class="prop" x="28" y="0" width="4" height="93"/>'},
+ st_child:{A:{h:[66,82],n:[58,80],p:[26,82],k:[42,92],a:[18,92],e:[76,86],w:[92,90]},B:{p:[22,84],n:[54,82],h:[62,85]}},
+ st_cross:{front:1,A:{...FR,e:[58,34],w:[70,30],e2:[62,30],w2:[56,26]},B:{...FR,e:[60,33],w:[74,30],e2:[64,30],w2:[58,26]}},
+ st_tri:{A:{...ST,e:[52,-2],w:[44,16],e2:[42,10],w2:[52,0]},B:{e:[50,-4],w:[42,18],e2:[40,8],w2:[50,-2]}},
+ st_bi:{A:{...ST,e:[36,32],w:[20,32]},B:{h:[53,12],n:[53,21],p:[52,52],e:[38,32],w:[20,32]},props:'<rect class="prop" x="14" y="0" width="4" height="93"/>'},
+ st_neck:{front:1,A:{...FR,h:[56,14],e:[64,16],w:[58,6],e2:[55,38],w2:[56,52]},B:{...FR,h:[59,16],e:[65,17],w:[60,8],e2:[55,38],w2:[56,53]}},
+ st_cobra:{A:{h:[80,52],n:[74,60],p:[50,88],k:[30,90],a:[10,90],e:[72,80],w:[80,90]},B:{h:[82,46],n:[76,54],e:[74,76]}},
+ st_knee:{A:{h:[14,84],n:[22,87],p:[50,88],k:[44,62],a:[62,70],e:[36,72],w:[46,64]},B:{k:[40,58],a:[58,64],w:[42,60],e:[34,70]}},
+ st_hug:{front:1,A:{...FR,e:[64,34],w:[38,30],e2:[36,34],w2:[62,30]},B:{...FR,h:[50,16],n:[50,24],e:[64,36],w:[36,30],e2:[36,36],w2:[64,30]}}
 };
 function poseSVG(key){
  const P=POSES[key];if(!P)return '';const front=!!P.front;
@@ -610,6 +625,34 @@ function startKg(id){const r=START[id];if(!r)return null;const [ratio,k]=r,p=S.p
  else if(k==='b')kg=Math.max(20,Math.round(kg/5)*5);
  else kg=Math.max(5,Math.round(kg/2.5)*2.5);
  return {kg,k}}
+/* ===================== COOL-DOWN STRETCHES ===================== */
+const STR={
+ quad:{n:'Giãn đùi trước đứng',m:'Đùi trước',pose:'st_quad',yt:'Td-9CSgSFhs',hold:30,sides:2,cues:['Một tay vịn tường hoặc máy để giữ thăng bằng','Gập gối, tay kia nắm cổ chân kéo gót về phía mông','Hai gối sát nhau, gối co hướng thẳng xuống sàn','Siết nhẹ mông, đẩy hông ra trước để căng sâu hơn']},
+ ham:{n:'Giãn đùi sau, gót đặt lên ghế',m:'Đùi sau',pose:'st_ham',yt:'LVY692zJK0A',hold:30,sides:2,cues:['Đặt gót lên ghế thấp, chân duỗi thẳng, mũi chân hướng lên','Lưng thẳng, gập người từ hông về trước','Dừng khi thấy căng sau đùi, không cần chạm mũi chân','Không cong lưng để với xa hơn']},
+ fig4:{n:'Giãn mông nằm (tư thế số 4)',m:'Mông',pose:'st_fig4',yt:'cgK1yy_xjeM',hold:30,sides:2,cues:['Nằm ngửa, co hai gối','Gác cổ chân phải lên gối trái thành hình số 4','Hai tay ôm sau đùi trái, kéo về phía ngực','Giữ lưng và đầu áp sàn, thả lỏng vai']},
+ hip:{n:'Giãn cơ gập hông quỳ một chân',m:'Cơ gập hông, đùi trước',pose:'st_hip',yt:'UU7Nqd_Dric',hold:30,sides:2,cues:['Quỳ một gối, chân trước đặt cả bàn, gối 90°','Siết mông bên chân quỳ, hơi cuộn hông (đuôi chậu hướng xuống)','Dồn hông nhẹ ra trước cho tới khi căng mặt trước hông','Người thẳng, không ưỡn lưng dưới']},
+ calf:{n:'Giãn bắp chân vào tường',m:'Bắp chân',pose:'st_calf',yt:'x41JzkV9pGA',hold:30,sides:2,cues:['Hai tay chống tường, một chân lùi ra sau','Chân sau duỗi thẳng, gót ấn xuống sàn','Mũi chân sau hướng thẳng vào tường','Dồn người về trước tới khi căng bắp chân']},
+ chest:{n:'Giãn ngực ở khung cửa',m:'Ngực, vai trước',pose:'st_chest',yt:'h4M4XmCBFd8',hold:30,sides:2,cues:['Đặt cẳng tay lên khung cửa hoặc cột máy, khuỷu ngang vai','Bước chân cùng bên lên trước một bước','Xoay nhẹ người ra ngoài tới khi căng ngực','Vai hạ thấp, không nhô vai lên tai']},
+ lat:{n:'Giãn xô tư thế em bé',m:'Lưng xô, lưng dưới',pose:'st_child',yt:'GRUbJjv8tBs',hold:40,sides:1,cues:['Quỳ, ngồi về sau lên gót chân','Hai tay duỗi dài về trước, áp lòng bàn tay xuống sàn','Ấn ngực xuống sàn, đẩy hông về sau','Với hai tay sang một bên để căng xô bên kia sâu hơn']},
+ cross:{n:'Giãn vai kéo tay ngang ngực',m:'Vai sau, vai giữa',pose:'st_cross',yt:'uNmWSg705JA',hold:30,sides:2,cues:['Đưa một tay duỗi ngang qua ngực','Tay kia giữ ở trên khuỷu, kéo nhẹ về phía ngực','Hạ vai xuống, không xoay người theo','Căng ở mặt sau vai là đúng']},
+ hug:{n:'Ôm vai giãn lưng giữa',m:'Lưng giữa, cầu vai',pose:'st_hug',yt:'rXrTcTBbBrc',hold:30,sides:1,cues:['Khoanh hai tay ôm lấy vai','Cúi nhẹ đầu, gù lưng trên như ôm quả bóng lớn','Đẩy hai bả vai tách xa nhau','Thở sâu vào phần lưng giữa']},
+ tri:{n:'Giãn tay sau qua đầu',m:'Tay sau',pose:'st_tri',yt:'o71LMT6ah48',hold:30,sides:2,cues:['Đưa một tay lên cao, gập khuỷu để bàn tay chạm lưng trên','Tay kia giữ khuỷu, kéo nhẹ về sau đầu','Đầu thẳng, không cúi','Siết bụng để không ưỡn lưng']},
+ bi:{n:'Giãn tay trước vào tường',m:'Tay trước, cẳng tay',pose:'st_bi',yt:'BzPzDuIn1PA',hold:30,sides:2,cues:['Duỗi thẳng tay ra sau, lòng bàn tay áp tường ngang vai','Ngón cái hướng lên trên','Xoay người từ từ ra xa tường','Dừng khi căng mặt trước cánh tay, không đau vai']},
+ neck:{n:'Giãn cầu vai, nghiêng cổ',m:'Cầu vai, cổ',pose:'st_neck',yt:'RNTlUaKeuXE',hold:30,sides:2,cues:['Ngồi hoặc đứng thẳng, tay bên giãn để thả xuống hoặc giữ mép ghế','Nghiêng tai về phía vai bên kia','Tay cùng bên đặt lên đầu, kéo thật nhẹ','Không kéo mạnh và không xoay cổ']},
+ cobra:{n:'Giãn bụng tư thế rắn hổ mang',m:'Cơ bụng',pose:'st_cobra',yt:'9Z7IO95Np2g',hold:30,sides:1,cues:['Nằm sấp, hai tay đặt dưới vai','Đẩy tay để nâng ngực lên, hông vẫn áp sàn','Vai hạ thấp, nhìn thẳng về trước','Đau lưng dưới thì chỉ chống trên cẳng tay']},
+ knee:{n:'Ôm gối vào ngực',m:'Lưng dưới, mông',pose:'st_knee',yt:'eSvNF-r0LCE',hold:30,sides:1,cues:['Nằm ngửa, ôm hai gối kéo về phía ngực','Giữ đầu và vai áp sàn','Lắc nhẹ sang hai bên để thả lỏng lưng dưới','Thở chậm và sâu']}
+};
+const STRMAP={quads:['quad','hip'],quads2:['quad','hip'],quads_iso:['quad'],ham_hinge:['ham'],ham_curl:['ham'],glutes:['fig4'],calves:['calf'],
+ chest_mid:['chest'],chest_up:['chest'],chest_iso:['chest'],front_delt:['chest'],side_delt:['cross'],rear_delt:['cross'],lats:['lat'],midback:['hug'],lowback:['knee'],traps:['neck'],
+ biceps:['bi'],brach:['bi'],tri_long:['tri'],tri_lat:['tri'],abs_up:['cobra'],abs_low:['cobra'],core:['cobra']};
+const STRORDER=['quad','hip','ham','fig4','calf','knee','cobra','lat','hug','chest','cross','tri','bi','neck'];
+function stretches(sess){const set=new Set();sess.items.forEach(it=>(STRMAP[it.g]||[]).forEach(x=>set.add(x)));
+ let ids=STRORDER.filter(x=>set.has(x));
+ // keep cool-down near 10 minutes: drop the least critical extras if too long
+ const secs=a=>a.reduce((t,x)=>t+STR[x].hold*STR[x].sides+10,0);
+ for(const drop of ['neck','knee','hip','cobra','bi']){if(secs(ids)<=660)break;if(ids.length>4)ids=ids.filter(x=>x!==drop)}
+ return {ids,min:Math.max(1,Math.round(secs(ids)/60))}}
+function strQueue(ids){const q=[];ids.forEach(id=>{const x=STR[id];if(x.sides===2){q.push({sec:x.hold,label:x.n+' · bên trái'});q.push({sec:x.hold,label:x.n+' · bên phải'})}else q.push({sec:x.hold,label:x.n})});return q}
 function history(id,beforeDate){const out=[];const ds=Object.keys(S.log).filter(d=>d<beforeDate).sort().reverse();for(const d of ds){for(const sk of Object.keys(S.log[d])){const L=S.log[d][sk];if(L.ex===id&&L.sets.some(x=>x.done&&x.reps))out.push({d,sets:L.sets.filter(x=>x.done&&x.reps)})}if(out.length>=3)break}return out}
 function suggestion(it,date){
  const H=history(it.id,date),[lo,hi]=repRange(it.reps);const e=it.e;
@@ -749,9 +792,18 @@ function vWorkout(){
   ${s.est>S.dur+5?`<div class="banner warn small">Để đủ mọi phần cơ, buổi này cần khoảng ${s.est} phút. Chọn 75 hoặc 90 phút, hoặc tập thêm 1 buổi mỗi tuần.</div>`:''}
   <div class="tip"><b>Khởi động:</b> 5 phút đạp xe hoặc đi bộ nhanh, sau đó 2 hiệp nhẹ (50% mức tạ) cho bài đầu tiên.<br><b>Cách tập:</b> mỗi hiệp dừng khi còn sức làm thêm 1–3 lần. Bấm ô Xong để bật đồng hồ nghỉ.</div></div>
   ${cards}
-  <div class="card"><h2>Kết thúc buổi</h2><div>${esc(s.cardio)}</div><div class="small muted">Giãn cơ 5 phút cho nhóm cơ vừa tập.</div></div>`}
+  <div class="card"><h2>Kết thúc buổi</h2><div>${esc(s.cardio)}</div></div>
+  ${coolCard(s)}`}
  return `${scheduleCard()}<div class="banner info small"><b>Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}</b>${ci.week===ci.len?'Tuần cuối chu kỳ: cố phá kỷ lục cũ. Tuần sau app tự đổi sang biến thể mới cho từng nhóm cơ.':`Giữ nguyên bài tập thêm ${ci.len-ci.week} tuần để tăng tạ đều, sau đó app tự đổi bài.`}</div>${dayStrip(selDay,'selDay','train')}${body}`;
 }
+function coolCard(s){const C=stretches(s);
+ return `<div class="card"><div class="row between"><h2>Giãn cơ sau tập</h2><span class="small muted">≈ ${C.min} phút</span></div>
+ <div class="small muted">Giãn tĩnh cho đúng các nhóm cơ vừa tập. Giữ mỗi tư thế ở mức căng vừa phải, thở đều, không nhún. Đau nhói thì dừng.</div>
+ <button class="primary" data-act="coolAll" data-v="${C.ids.join(',')}">Bắt đầu giãn cơ (tự hẹn giờ từng bài)</button>
+ ${C.ids.map(id=>{const x=STR[id],k='st:'+id;return `<details class="ex"><summary><span class="idx">${C.ids.indexOf(id)+1}</span><span class="exn"><b>${esc(x.n)}</b><span>${esc(x.m)}</span></span><span class="rx">${x.hold} giây<small>${x.sides===2?'mỗi bên':'1 lần'}</small></span></summary>
+  <div class="exb"><div class="demo">${poseSVG(x.pose)}<div style="display:flex;flex-direction:column;gap:8px">${STANDALONE?`<button data-act="vid" data-k="${k}">${playIcon()}${openVid.has(k)?'Ẩn video':'Xem video'}</button>`:`<a class="btn" href="${ytLink(x.yt)}" target="_blank" rel="noopener">${playIcon()}Xem video</a>`}</div></div>
+  ${STANDALONE&&openVid.has(k)?`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${x.yt}?rel=0&playsinline=1" title="Video ${esc(x.n)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe><a class="small" href="${ytLink(x.yt)}" target="_blank" rel="noopener">Mở trên YouTube</a>`:''}
+  <button data-act="cool1" data-v="${id}">Hẹn giờ bài này: ${x.hold} giây${x.sides===2?' mỗi bên':''}</button><div class="ok"><h4>Cách làm</h4><ul>${x.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div></div></details>`}).join('')}</div>`}
 function playIcon(){return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor" opacity=".18"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>'}
 function exclCard(){
  const custom=S.exclude.filter(x=>!QUICK_EX.some(q=>q.toLowerCase()===x.toLowerCase()));
@@ -890,9 +942,10 @@ window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABN
 /* ===================== REST TIMER ===================== */
 let TM=null,actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,0.25,0.5].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(0.3,actx.currentTime+t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t+0.18);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+0.2)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
-function startTimer(sec,label){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}TM={end:Date.now()+sec*1000,total:sec,label};document.getElementById('timer').hidden=false;tick()}
+function startTimer(sec,label){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}TM={end:Date.now()+sec*1000,total:sec,label,q:TQ};TQ=null;document.getElementById('timer').hidden=false;tick()}
+let TQ=null;function runQueue(q){if(!q.length)return;const f=q.shift();TQ=q;startTimer(f.sec,f.label)}
 function stopTimer(){TM=null;document.getElementById('timer').hidden=true}
-function tick(){if(!TM)return;const left=Math.max(0,Math.round((TM.end-Date.now())/1000));document.getElementById('tt').textContent=Math.floor(left/60)+':'+pad(left%60);document.getElementById('tl').textContent=TM.label;document.getElementById('tp').style.width=(100-left/TM.total*100)+'%';if(left<=0){beep();toast('Hết giờ nghỉ, vào hiệp tiếp theo');stopTimer();return}}
+function tick(){if(!TM)return;const left=Math.max(0,Math.round((TM.end-Date.now())/1000));document.getElementById('tt').textContent=Math.floor(left/60)+':'+pad(left%60);document.getElementById('tl').textContent=TM.label;document.getElementById('tp').style.width=(100-left/TM.total*100)+'%';if(left<=0){beep();const q=TM.q;if(q&&q.length){const nx=q.shift();TQ=q;startTimer(nx.sec,nx.label);toast('Tiếp: '+nx.label);return}toast(TM.label.startsWith('Nghỉ')?'Hết giờ nghỉ, vào hiệp tiếp theo':'Xong phần giãn cơ');stopTimer();return}}
 setInterval(tick,250);
 document.getElementById('tplus').addEventListener('click',()=>{if(TM){TM.end+=15000;TM.total+=15;tick()}});
 document.getElementById('tskip').addEventListener('click',stopTimer);
@@ -916,6 +969,8 @@ document.addEventListener('click',e=>{
   const row=b.closest('.setrow');const kgI=row.querySelector('[data-set$="|kg"]'),rI=row.querySelector('[data-set$="|reps"]');
   if(!x.done){if(!x.kg&&kgI.placeholder&&kgI.placeholder!=='kg')x.kg=kgI.placeholder.replace(',','.');if(!x.reps)x.reps=rI.placeholder;x.done=1;const rest=+b.dataset.rest;if(rest>0)startTimer(rest,'Nghỉ giữa hiệp');else toast('Siêu hiệp: làm ngay bài tiếp theo')}else x.done=0;save();
   kgI.value=x.kg;rI.value=x.reps;b.classList.toggle('on',!!x.done);b.textContent=x.done?'✓':'';const det=b.closest('details.ex');const all=L.sets.every(z=>z.done);det.classList.toggle('done',all);const ix=det.querySelector('.idx');if(all)ix.textContent='✓';else{ix.textContent=[...document.querySelectorAll('details.ex')].indexOf(det)+1}return}
+ case 'coolAll':runQueue(strQueue(b.dataset.v.split(',')));return;
+ case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
  case 'dmode':case 'wmode':S.wmode=b.dataset.v;save();if(act==='dmode'){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));window.__dupd&&window.__dupd();return}break;
  case 'swapOpen':swapOpen=b.dataset.k;break;
