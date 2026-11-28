@@ -118,6 +118,10 @@ details.more{display:flex;flex-direction:column;gap:8px}details.more>summary{cur
 .cbx{position:relative}.cbx-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:320px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:4px 0;-webkit-overflow-scrolling:touch}.cbx-h{position:sticky;top:-4px;background:var(--bg);font-size:12px;font-weight:600;color:var(--muted);padding:6px 12px;text-transform:uppercase;letter-spacing:.03em}.cbx-h span{font-weight:500;opacity:.7}.cbx-o{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;background:none;padding:10px 12px;min-height:44px;text-align:left;font-weight:500;color:var(--ink)}.cbx-o small{color:var(--muted);font-weight:400;white-space:nowrap}.cbx-o:active,.cbx-o:hover{background:var(--accent-soft)}.cbx-empty{padding:12px}
 .item .how{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
 .dayctl{gap:10px}
+.lt{display:flex;flex-direction:column}.ltr{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.ltr:first-child{border-top:0}
+.ltc{flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid var(--line);background:transparent;color:#fff;font-weight:700}
+.ltr.done .ltc{background:var(--good);border-color:var(--good)}.ltr.done .ltb>b{text-decoration:line-through;color:var(--muted)}
+.ltb{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
 .legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{display:inline-block}.legend .ln{width:16px;height:3px;border-radius:2px;background:var(--accent)}.legend .ln.dash{background:none;border-top:2px dashed var(--ink);height:0}.legend .dt{width:8px;height:8px;border-radius:50%;border:2px solid var(--accent);opacity:.6}.legend .sq{width:10px;height:10px;border-radius:2px}.legend .sq.good{background:var(--good)}.legend .sq.warn{background:var(--warn)}
 .tip{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}
 .yt{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
@@ -543,14 +547,14 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 
 /* ===================== STATE ===================== */
 const KEY='gymplan.v1';
-const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},hist:{},waist:[],exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},planned:{},rej:{},customFoods:[],updatedAt:0};
+const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},hist:{},waist:[],exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},light:{},planned:{},rej:{},customFoods:[],updatedAt:0};
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function merge(x){const st=Object.assign(clone(DEFAULT),x||{});st.profile=Object.assign(clone(DEFAULT.profile),(x&&x.profile)||{});if(x&&x.v!==2){st.v=2;st.onboarded=!st.sample}if(!st.planStart)st.planStart=weekKey();return st}
 let S=merge(null);
 try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
 
 let docRef=null,writing=false,pending=false,saveT=null;
-function prune(){const cut=new Date(today());cut.setDate(cut.getDate()-150);const c=iso(cut);const old=Object.keys(S.log).filter(k=>k<c);if(old.length){S.hist=S.hist||{};const st=logStats(old);Object.entries(st).forEach(([w,v])=>{S.hist[w]=v})}for(const k of old)delete S.log[k];const cd=new Date(today());cd.setDate(cd.getDate()-90);const c2=iso(cd);for(const k of Object.keys(S.diary))if(k<c2)delete S.diary[k];for(const k of Object.keys(S.planned||{}))if(k<c2)delete S.planned[k]}
+function prune(){const cut=new Date(today());cut.setDate(cut.getDate()-150);const c=iso(cut);const old=Object.keys(S.log).filter(k=>k<c);if(old.length){S.hist=S.hist||{};const st=logStats(old);Object.entries(st).forEach(([w,v])=>{S.hist[w]=v})}for(const k of old)delete S.log[k];const cd=new Date(today());cd.setDate(cd.getDate()-90);const c2=iso(cd);for(const k of Object.keys(S.diary))if(k<c2)delete S.diary[k];for(const k of Object.keys(S.planned||{}))if(k<c2)delete S.planned[k];for(const k of Object.keys(S.light||{}))if(k<c2)delete S.light[k]}
 function save(){S.updatedAt=Date.now();prune();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
 async function push(){if(!docRef)return;if(writing){pending=true;return}writing=true;try{await docRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt});setSync(true)}catch(e){setSync(false)}writing=false;if(pending){pending=false;push()}}
 function setSync(on){const el=document.getElementById('sync');el.classList.toggle('cloud',on);el.querySelector('span').textContent=on?'Đã lưu vào tài khoản':'Lưu trên máy này'}
@@ -876,7 +880,7 @@ function vToday(){
  const T=calc(),d=dow(today()),pm=planMap(),key=pm[d],eaten=diaryTotals(iso(today())),ci=cycleInfo();
  let w='';
  if(key){const s=session(key,d);w=`<div class="card"><div class="row between"><h2>Buổi tập hôm nay</h2><span class="small muted">≈ ${s.est} phút</span></div><h3>${esc(s.name)}</h3><ol class="list-plain">${s.items.map(it=>`<li>${esc(it.e.n)} <span class="muted small">· ${it.sets} × ${esc(it.reps)}</span></li>`).join('')}</ol><a class="btn primary" href="#workout" data-day="${d}">Bắt đầu tập</a></div>`}
- else{const next=[1,2,3,4,5,6].map(i=>(d+i)%7).find(x=>pm[x]!==undefined);w=`<div class="card"><h2>Hôm nay</h2><h3>Ngày nghỉ, hồi phục</h3><ul class="list-plain"><li>${S.profile.goal==='giam_can'?'Đi bộ 8.000–10.000 bước':'Đi bộ nhẹ 20–30 phút'}</li><li>Giãn cơ 10 phút, ngủ đủ 7–9 tiếng</li><li>Vẫn ăn đủ đạm: ${T.p}g</li></ul>${next!==undefined?`<div class="small muted">Buổi tiếp theo: ${DAYL[next]}, ${esc(TPL[pm[next]].n)}</div>`:''}</div>`}
+ else{const next=[1,2,3,4,5,6].map(i=>(d+i)%7).find(x=>pm[x]!==undefined);const LT=lightOf(iso(today()),d),LP=LIGHT[LT.t];w=`<div class="card"><h2>Hôm nay</h2><h3>Ngày nghỉ, hồi phục</h3><ul class="list-plain">${LP?`<li>${esc(LP.n)} (${LT.done.length}/${LP.items.length} phần) · <a href="#workout">Mở buổi tập nhẹ</a></li>`:`<li>${S.profile.goal==='giam_can'?'Đi bộ 8.000–10.000 bước':'Đi bộ nhẹ 20–30 phút'}</li>`}<li>Ngủ đủ 7–9 tiếng</li><li>Vẫn ăn đủ đạm: ${T.p}g</li></ul>${next!==undefined?`<div class="small muted">Buổi tiếp theo: ${DAYL[next]}, ${esc(TPL[pm[next]].n)}</div>`:''}</div>`}
  const logged=eaten.k>0;
  return `${weighCard()}
  <div class="card"><div class="row between"><h2>${logged?'Đã ăn hôm nay':'Mục tiêu mỗi ngày'}</h2><span class="small muted">${esc(GOALS[S.profile.goal].n)}</span></div>
@@ -903,10 +907,40 @@ function setRows(it,L,date,sg){
  const unit=it.e.t==='core'&&/giây/.test(it.reps)?'giây':'lần';
  return `<div class="sets"><div class="setrow hd"><span></span><span>kg${it.id==='pullup'||it.id==='dip'?' hỗ trợ':''}</span><span>${unit}</span><span>Xong</span></div>${L.sets.map((x,i)=>`<div class="setrow"><span class="lbl">Hiệp ${i+1}</span><input type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" aria-label="Hiệp ${i+1} kg" data-set="${date}|${it.slotKey}|${i}|kg" value="${esc(x.kg)}" placeholder="${sg&&sg.kg!=null?fmt(sg.kg):'kg'}"><input inputmode="numeric" type="number" min="0" aria-label="Hiệp ${i+1} số ${unit}" data-set="${date}|${it.slotKey}|${i}|reps" value="${esc(x.reps)}" placeholder="${repRange(it.reps)[1]}"><button class="ck ${x.done?'on':''}" data-act="setdone" data-k="${date}|${it.slotKey}|${i}" data-rest="${it.ss===1?0:it.rest}" aria-label="Xong hiệp ${i+1}">${x.done?'✓':''}</button></div>`).join('')}</div>`;
 }
+/* ---------- light sessions on rest days ---------- */
+const CARDIO={walk:{n:'Đi bộ nhanh hoặc leo dốc',s:'Đi bộ',met:4.8},bike:{n:'Đạp xe nhẹ',s:'Đạp xe',met:5.5},swim:{n:'Bơi nhẹ',s:'Bơi',met:6},badm:{n:'Cầu lông nhẹ',s:'Cầu lông',met:5.5}};
+const yts=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const LIGHT={
+ A:{n:'Buổi A: cardio nhẹ và giãn cơ',d:'Tăng tuần hoàn, giúp cơ hồi phục nhanh hơn và đốt thêm calo mà không làm mệt cho buổi tập sau.',
+  items:[{k:'cardio',min:35,rx:'30–40 phút',cue:'Nhịp tim 110–130, vẫn nói chuyện được thành câu. Đi bộ thì để máy chạy dốc 5–8%.'},
+   {k:'roll',n:'Lăn foam roller',min:5,met:2.5,rx:'5 phút',cue:'Lăn đùi trước, đùi sau, mông, lưng trên. Mỗi vùng 45–60 giây, chỗ đau thì dừng lại thở 10 giây.',q:'foam roller full body routine'},
+   {k:'str',n:'Giãn cơ hông, lưng, đùi sau, ngực',min:8,met:2.3,ids:['hip','ham','fig4','lat','chest']}]},
+ B:{n:'Buổi B: cardio ngắn và bài core',d:'Giữ cơ bụng, lưng dưới và vai sau khoẻ để tập nặng an toàn hơn. Làm 2–3 vòng, nghỉ 30–45 giây giữa các bài.',
+  items:[{k:'cardio',min:25,rx:'20–30 phút',cue:'Nhịp tim 110–130. Có thể làm trước hoặc sau phần core.'},
+   {n:'Plank',min:3,met:3.8,rx:'2–3 × 30–45 giây',sec:40,cue:'Khuỷu dưới vai, siết mông và bụng, người thẳng từ đầu tới gót.',q:'plank đúng kỹ thuật'},
+   {n:'Dead bug',min:3,met:3.8,rx:'2–3 × 10 lần',cue:'Nằm ngửa, lưng dưới ép sàn. Duỗi tay và chân đối diện chậm rãi rồi đổi bên.',q:'dead bug exercise'},
+   {n:'Bird dog',min:3,met:3.8,rx:'2–3 × 10 lần mỗi bên',cue:'Quỳ bốn điểm, duỗi tay và chân đối diện thành đường thẳng, giữ 2 giây, không xoay hông.',q:'bird dog exercise'},
+   {n:'Glute bridge (nâng hông)',min:3,met:3.8,rx:'2–3 × 15 lần',cue:'Nằm ngửa, gót gần mông, đẩy hông lên tới khi thân thẳng, siết mông 1 giây ở trên.',q:'glute bridge exercise'},
+   {n:'Face pull hoặc band pull-apart',min:3,met:3.8,rx:'2–3 × 15 lần',cue:'Kéo dây về ngang mặt, khuỷu cao, ép hai bả vai lại. Dùng dây kháng lực nhẹ.',q:'band pull apart'},
+   {k:'str',n:'Giãn cơ toàn thân',min:8,met:2.3,ids:['ham','hip','chest','lat']}]}};
+function lightOf(date,day){S.light=S.light||{};const o=S.light[date]||{};return {t:o.t||(day%2?'B':'A'),c:o.c||'walk',done:o.done||[]}}
+function lightKcal(L,only){const P=LIGHT[L.t];if(!P)return 0;const kg=latestW()||S.profile.w||70;return Math.round(P.items.reduce((a,it,i)=>{if(only&&!L.done.includes(i))return a;const met=it.k==='cardio'?CARDIO[L.c].met:it.met;return a+met*kg*it.min/60},0))}
+function lightCard(day,date){const L=lightOf(date,day),P=LIGHT[L.t];
+ const seg=`<div class="seg">${[['A','Buổi A'],['B','Buổi B'],['off','Nghỉ hẳn']].map(([k,n])=>`<button class="${L.t===k?'on':''}" data-act="ltType" data-d="${date}" data-v="${k}">${n}</button>`).join('')}</div>`;
+ if(!P)return `<div class="card"><h2>Ngày nghỉ</h2>${seg}<div class="muted">Nghỉ hoàn toàn cũng được. Cơ bắp phát triển khi nghỉ: ngủ đủ 7–9 tiếng, ăn đủ đạm.</div></div>`;
+ const n=P.items.length,dn=L.done.length,tot=P.items.reduce((a,x)=>a+x.min,0);
+ return `<div class="card"><div class="row between"><h2>Tập nhẹ ngày nghỉ</h2><span class="small muted">≈ ${tot} phút · ~${lightKcal(L)} kcal</span></div>${seg}
+ <div><b>${esc(P.n)}</b><div class="small muted">${esc(P.d)}</div></div>
+ <div class="small muted">Cardio</div><div class="chips">${Object.entries(CARDIO).map(([k,c])=>`<button class="chip ${L.c===k?'on':''}" data-act="ltCardio" data-d="${date}" data-v="${k}">${c.s}</button>`).join('')}</div>
+ <div class="lt">${P.items.map((it,i)=>{const on=L.done.includes(i),nm=it.k==='cardio'?CARDIO[L.c].n:it.n;
+  return `<div class="ltr ${on?'done':''}"><button class="ltc" data-act="ltDone" data-d="${date}" data-i="${i}" aria-label="Đánh dấu ${esc(nm)}">${on?'✓':''}</button><div class="ltb"><b>${esc(nm)}</b><span class="small muted">${it.rx||(it.ids?it.ids.length+' tư thế, '+it.min+' phút':'')}</span>
+  ${it.cue?`<div class="small">${esc(it.cue)}</div>`:''}${it.ids?`<div class="small">${it.ids.map(x=>esc(STR[x].n)).join(' · ')}</div>`:''}
+  <div class="row" style="gap:8px;flex-wrap:wrap">${it.sec?`<button class="ghost sm" data-act="ltTimer" data-v="${it.sec}" data-n="${esc(it.n)}">Hẹn giờ ${it.sec} giây</button>`:''}${it.ids?`<button class="ghost sm" data-act="coolAll" data-v="${it.ids.join(',')}">Bắt đầu giãn cơ</button>`:''}${it.q?`<a class="small" href="${yts(it.q)}" target="_blank" rel="noopener">Xem video</a>`:''}</div></div></div>`}).join('')}</div>
+ <div class="small ${dn===n?'':'muted'}" ${dn===n?'style="color:var(--good)"':''}>${dn===n?`Xong buổi nhẹ. Đã đốt thêm khoảng ${lightKcal(L,1)} kcal.`:`Đã xong ${dn}/${n}${dn?` · khoảng ${lightKcal(L,1)} kcal`:''}.`} Thực đơn không cộng thêm phần này, vì mức calo mục tiêu đã tính cả vận động nhẹ hằng ngày.</div></div>`}
 function vWorkout(){
  const pm=planMap(),key=pm[selDay],date=iso(dayDate(selDay)),ci=cycleInfo();
  let body;
- if(!key){body=`<div class="card"><h2>${DAYL[selDay]}</h2><h3>Ngày nghỉ</h3><div class="muted">Cơ bắp phát triển khi nghỉ. Đi bộ nhẹ, giãn cơ và ngủ đủ giấc.</div></div>`}
+ if(!key){body=lightCard(selDay,date)}
  else{const s=session(key,selDay);curSess=s;curDate=date;let doneN=0;
   const cards=s.items.map((it,i)=>{const L=logFor(date,it);const allDone=L.sets.length&&L.sets.every(x=>x.done);if(allDone)doneN++;const sg=suggestion(it,date);
    const alts=POOL[it.g].filter(x=>x!==it.id);
@@ -1287,6 +1321,9 @@ document.addEventListener('click',e=>{
  case 'learnReset':S.rej={};S.planned={};save();toast('Đã xoá dữ liệu đã học. Nhật ký vẫn giữ nguyên.');break;
  case 'fixB':S.profile.fixB=b.dataset.v;save();toast(b.dataset.v==='off'?'Đã tắt bữa sáng cố định':'Đã đặt bữa sáng cố định');break;
  case 'fixMilk':{const v=+b.dataset.v;S.profile.fixItems=FIXB.map(x=>x[0].startsWith('Sữa tươi')?[x[0],v]:x);save();break}
+ case 'ltType':case 'ltCardio':case 'ltDone':{const d=b.dataset.d;S.light=S.light||{};const L=S.light[d]=Object.assign(lightOf(d,dow(parseIso(d))),S.light[d]||{});L.done=L.done||[];
+  if(act==='ltType'){if(L.t!==b.dataset.v){L.t=b.dataset.v;L.done=[]}}else if(act==='ltCardio')L.c=b.dataset.v;else{const i=+b.dataset.i;L.done=L.done.includes(i)?L.done.filter(x=>x!==i):L.done.concat(i)}save();break}
+ case 'ltTimer':startTimer(+b.dataset.v,b.dataset.n);return;
  case 'coolAll':runQueue(strQueue(b.dataset.v.split(',')));return;
  case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
