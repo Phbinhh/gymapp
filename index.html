@@ -118,6 +118,7 @@ details.more{display:flex;flex-direction:column;gap:8px}details.more>summary{cur
 .cbx{position:relative}.cbx-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:320px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:4px 0;-webkit-overflow-scrolling:touch}.cbx-h{position:sticky;top:-4px;background:var(--bg);font-size:12px;font-weight:600;color:var(--muted);padding:6px 12px;text-transform:uppercase;letter-spacing:.03em}.cbx-h span{font-weight:500;opacity:.7}.cbx-o{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;background:none;padding:10px 12px;min-height:44px;text-align:left;font-weight:500;color:var(--ink)}.cbx-o small{color:var(--muted);font-weight:400;white-space:nowrap}.cbx-o:active,.cbx-o:hover{background:var(--accent-soft)}.cbx-empty{padding:12px}
 .item .how{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
 .dayctl{gap:10px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{display:inline-block}.legend .ln{width:16px;height:3px;border-radius:2px;background:var(--accent)}.legend .ln.dash{background:none;border-top:2px dashed var(--ink);height:0}.legend .dt{width:8px;height:8px;border-radius:50%;border:2px solid var(--accent);opacity:.6}.legend .sq{width:10px;height:10px;border-radius:2px}.legend .sq.good{background:var(--good)}.legend .sq.warn{background:var(--warn)}
 .tip{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}
 .yt{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 .demo{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
@@ -542,14 +543,14 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 
 /* ===================== STATE ===================== */
 const KEY='gymplan.v1';
-const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},customFoods:[],updatedAt:0};
+const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},hist:{},waist:[],exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},customFoods:[],updatedAt:0};
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function merge(x){const st=Object.assign(clone(DEFAULT),x||{});st.profile=Object.assign(clone(DEFAULT.profile),(x&&x.profile)||{});if(x&&x.v!==2){st.v=2;st.onboarded=!st.sample}if(!st.planStart)st.planStart=weekKey();return st}
 let S=merge(null);
 try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
 
 let docRef=null,writing=false,pending=false,saveT=null;
-function prune(){const cut=new Date(today());cut.setDate(cut.getDate()-150);const c=iso(cut);for(const k of Object.keys(S.log))if(k<c)delete S.log[k];const cd=new Date(today());cd.setDate(cd.getDate()-90);const c2=iso(cd);for(const k of Object.keys(S.diary))if(k<c2)delete S.diary[k]}
+function prune(){const cut=new Date(today());cut.setDate(cut.getDate()-150);const c=iso(cut);const old=Object.keys(S.log).filter(k=>k<c);if(old.length){S.hist=S.hist||{};const st=logStats(old);Object.entries(st).forEach(([w,v])=>{S.hist[w]=v})}for(const k of old)delete S.log[k];const cd=new Date(today());cd.setDate(cd.getDate()-90);const c2=iso(cd);for(const k of Object.keys(S.diary))if(k<c2)delete S.diary[k]}
 function save(){S.updatedAt=Date.now();prune();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
 async function push(){if(!docRef)return;if(writing){pending=true;return}writing=true;try{await docRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt});setSync(true)}catch(e){setSync(false)}writing=false;if(pending){pending=false;push()}}
 function setSync(on){const el=document.getElementById('sync');el.classList.toggle('cloud',on);el.querySelector('span').textContent=on?'Đã lưu vào tài khoản':'Lưu trên máy này'}
@@ -1057,6 +1058,63 @@ function chart(){
  const last=pts[pts.length-1];
  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Biểu đồ cân nặng">${grid}${area}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>`).join('')}<circle cx="${last[0]}" cy="${last[1]}" r="5" fill="var(--accent)"/>${labs}</svg>`;
 }
+/* ===================== CHARTS ===================== */
+const wkOf=d=>iso(monday(parseIso(d)));
+const isMain=id=>EX[id]&&EX[id].t==='c'&&id!=='pullup'&&id!=='dip';
+function logStats(dates){const out={};for(const d of dates){const w=wkOf(d);const o=out[w]=out[w]||{vol:0,sets:0,best:{}};
+ for(const L of Object.values(S.log[d]||{})){const e=EX[L.ex];if(!e)continue;for(const x of L.sets){if(!x.done)continue;o.sets++;const kg=+x.kg||0,r=+x.reps||0;if(e.t!=='core'&&L.ex!=='pullup'&&L.ex!=='dip'){o.vol+=kg*r;if(kg&&r&&r<=15){const v=Math.round(kg*(1+r/30)*10)/10;if(!o.best[L.ex]||v>o.best[L.ex])o.best[L.ex]=v}}}}}return out}
+function weekStats(){return Object.assign({},S.hist||{},logStats(Object.keys(S.log)))}
+function nice(lo,hi,n){const span=hi-lo||1,raw=span/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(m=>m*mag).find(x=>x>=raw)||raw;return {lo:Math.floor(lo/st)*st,hi:Math.ceil(hi/st)*st,st}}
+function lineChart(pts,o){o=o||{};if(!pts.length)return `<div class="banner info small">${o.empty||'Chưa có dữ liệu.'}</div>`;
+ const w=340,h=170,pl=38,pr=12,pt=12,pb=24;const all=pts.concat(o.trend||[]);
+ const xs=all.map(p=>p.t);let x0=Math.min(...xs),x1=Math.max(...xs);if(x1===x0){x0-=3.5*864e5;x1+=3.5*864e5}
+ const ys=all.map(p=>p.v);const pad=o.pad==null?1:o.pad;const N=nice(Math.min(...ys)-pad,Math.max(...ys)+pad,4);
+ const X=t=>pl+(t-x0)/(x1-x0)*(w-pl-pr),Y=v=>pt+(N.hi-v)/(N.hi-N.lo||1)*(h-pt-pb);
+ let grid='';for(let v=N.lo;v<=N.hi+1e-9;v+=N.st)grid+=`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${fmt(v,N.st<1?1:0)}</text>`;
+ const P=pts.map(p=>[X(p.t),Y(p.v)]),path=a=>a.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+ const tr=(o.trend||[]).map(p=>[X(p.t),Y(p.v)]);
+ const lab=t=>{const d=new Date(t);return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)};
+ const labs=`<text x="${pl}" y="${h-6}">${lab(x0)}</text><text x="${w-pr}" y="${h-6}" text-anchor="end">${lab(x1)}</text>`;
+ const col=o.color||'var(--accent)',L=P[P.length-1];
+ return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.label||'Biểu đồ')}">${grid}${P.length>1&&!tr.length?`<path d="${path(P)} L${L[0].toFixed(1)} ${h-pb} L${P[0][0].toFixed(1)} ${h-pb} Z" fill="${col}" opacity=".10"/>`:''}
+ ${tr.length>1?`<path d="${path(tr)}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+ ${P.length>1?`<path d="${path(P)}" fill="none" stroke="${col}" stroke-width="${tr.length?1.2:2.5}" ${tr.length?'opacity=".45"':''} stroke-linejoin="round"/>`:''}
+ ${P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${tr.length?2.5:3}" fill="var(--card)" stroke="${col}" stroke-width="2" ${tr.length?'opacity=".6"':''}/>`).join('')}<circle cx="${L[0]}" cy="${L[1]}" r="5" fill="${col}"/>${labs}</svg>`}
+function barChart(bars,o){o=o||{};if(!bars.some(b=>b.v))return `<div class="banner info small">${o.empty||'Chưa có dữ liệu.'}</div>`;
+ const w=340,h=170,pl=38,pr=8,pt=12,pb=24;const mx=Math.max(o.target||0,...bars.map(b=>b.v))*1.08;const N=nice(0,mx,4);
+ const Y=v=>pt+(N.hi-v)/N.hi*(h-pt-pb),bw=(w-pl-pr)/bars.length;
+ let grid='';for(let v=0;v<=N.hi+1e-9;v+=N.st)grid+=`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${o.k?fmt(v/1000,v%1000?1:0)+'k':fmt(v,0)}</text>`;
+ const rects=bars.map((b,i)=>{const x=pl+i*bw+bw*0.18,bh=Math.max(0,Y(0)-Y(b.v));const c=b.col||(o.target?(Math.abs(b.v/o.target-1)<=0.1?'var(--good)':'var(--warn)'):'var(--accent)');return (b.v?`<rect x="${x.toFixed(1)}" y="${Y(b.v).toFixed(1)}" width="${(bw*0.64).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${c}"><title>${esc(b.lab)}: ${fmt(b.v,0)}</title></rect>`:'')+((i%(o.every||1)===0||i===bars.length-1)?`<text x="${(x+bw*0.32).toFixed(1)}" y="${h-6}" text-anchor="middle">${esc(b.lab)}</text>`:'')}).join('');
+ const tg=o.target?`<line x1="${pl}" x2="${w-pr}" y1="${Y(o.target)}" y2="${Y(o.target)}" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>`:'';
+ return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.label||'Biểu đồ cột')}">${grid}${rects}${tg}</svg>`}
+const pad2=n=>String(n).padStart(2,'0');
+let chartRange=90,strEx='';
+function inRange(d){if(!chartRange)return true;const c=new Date(today());c.setDate(c.getDate()-chartRange);return d>=iso(c)}
+function weightChart(){const W=S.weights.filter(x=>inRange(x.d));if(!W.length)return lineChart([],{empty:'Chưa có lần cân nào trong khoảng này.'});
+ const pts=W.map(x=>({t:parseIso(x.d).getTime(),v:x.kg}));
+ // 7-day rolling average smooths water-weight noise
+ const trend=W.length>=3?W.map(x=>{const t=parseIso(x.d).getTime();const win=S.weights.filter(y=>{const u=parseIso(y.d).getTime();return u<=t&&u>t-7*864e5});return {t,v:win.reduce((a,y)=>a+y.kg,0)/win.length}}):[];
+ return lineChart(pts,{trend,label:'Cân nặng'})+(trend.length?`<div class="legend small"><span><i class="ln"></i>Trung bình 7 ngày</span><span><i class="dt"></i>Từng lần cân</span></div>`:'')}
+function waistChart(){const W=(S.waist||[]).filter(x=>inRange(x.d));return lineChart(W.map(x=>({t:parseIso(x.d).getTime(),v:x.cm})),{label:'Vòng eo',color:'var(--c-blue,#2F6FDE)',empty:'Chưa có số đo vòng eo. Đo ngang rốn, buổi sáng, thở ra nhẹ.'})}
+function strengthCard(){const st=weekStats(),wks=Object.keys(st).sort().filter(w=>inRange(w));const cnt={};wks.forEach(w=>Object.keys(st[w].best).forEach(id=>{if(isMain(id))cnt[id]=(cnt[id]||0)+1}));
+ const ids=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);if(!ids.length)return `<div class="card"><h2>Sức mạnh bài chính</h2><div class="banner info small">Ghi kg và số lần ở các bài chính (squat, đẩy ngực, kéo xô…) để thấy sức mạnh tăng theo tuần.</div></div>`;
+ const id=ids.includes(strEx)?strEx:ids[0];const pts=wks.filter(w=>st[w].best[id]).map(w=>({t:parseIso(w).getTime(),v:st[w].best[id]}));
+ const first=pts[0].v,last=pts[pts.length-1].v,ch=first?Math.round((last/first-1)*100):0;
+ return `<div class="card"><div class="row between"><h2>Sức mạnh bài chính</h2>${pts.length>1?`<span class="small ${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch}%</span>`:''}</div>
+ <label class="f">Bài tập<select data-strex>${ids.map(x=>`<option value="${x}" ${x===id?'selected':''}>${esc(EX[x].n)}</option>`).join('')}</select></label>
+ ${lineChart(pts,{label:'Sức mạnh '+EX[id].n,pad:2.5})}<div class="small muted">Sức mạnh ước tính (1RM) tốt nhất mỗi tuần, tính từ kg và số lần bạn ghi: kg × (1 + số lần/30). Hiện tại khoảng ${fmt(last,1)} kg.</div></div>`}
+function volumeCard(){const st=weekStats();const k=weekKey();const wks=[];for(let i=11;i>=0;i--){const d=parseIso(k);d.setDate(d.getDate()-7*i);wks.push(iso(d))}
+ const bars=wks.map(w=>({lab:dm(w).replace(/\/\d+$/,'')+'/'+(parseIso(w).getMonth()+1),v:st[w]?Math.round(st[w].vol):0}));const sets=wks.map(w=>st[w]?st[w].sets:0);
+ const cur=bars[bars.length-1].v,prev=bars[bars.length-2].v;
+ return `<div class="card"><div class="row between"><h2>Khối lượng tập mỗi tuần</h2>${prev&&cur?`<span class="small ${cur>=prev?'up':'down'}">${cur>=prev?'+':''}${Math.round((cur/prev-1)*100)}% so với tuần trước</span>`:''}</div>
+ ${barChart(bars,{k:1,every:3,label:'Khối lượng tập theo tuần',empty:'Chưa có buổi tập nào được ghi.'})}<div class="small muted">Tổng kg × số lần của các bài có tạ trong tuần, 12 tuần gần nhất. Tuần này: ${fmt(cur,0)} kg, ${sets[sets.length-1]} hiệp. Tăng đều 5–10% mỗi tuần là tốt, tuần nghỉ giảm tải thì thấp hơn.</div></div>`}
+function kcalCard(){const T=calc(),days=[];for(let i=13;i>=0;i--){const d=new Date(today());d.setDate(d.getDate()-i);days.push(iso(d))}
+ const bars=days.map(d=>({lab:String(parseIso(d).getDate()),v:(S.diary[d]||[]).length?Math.round(diaryTotals(d).k):0}));const logged=bars.filter(b=>b.v);
+ const avg=logged.length?Math.round(logged.reduce((a,b)=>a+b.v,0)/logged.length):0,okN=logged.filter(b=>Math.abs(b.v/T.kcal-1)<=0.1).length;
+ return `<div class="card"><div class="row between"><h2>Calo nạp so với mục tiêu</h2><span class="small muted">14 ngày</span></div>
+ ${barChart(bars,{target:T.kcal,every:2,label:'Calo nạp 14 ngày',empty:'Chưa ghi nhật ký ăn uống. Ghi ở tab Ăn uống, mục Nhật ký.'})}
+ ${logged.length?`<div class="legend small"><span><i class="sq good"></i>Trong khoảng ±10%</span><span><i class="sq warn"></i>Lệch nhiều</span><span><i class="ln dash"></i>Mục tiêu ${fmt(T.kcal,0)}</span></div><div class="small muted">${logged.length} ngày có ghi, trung bình ${fmt(avg,0)} kcal (${avg>=T.kcal?'+':''}${Math.round((avg/T.kcal-1)*100)}%). ${okN}/${logged.length} ngày sát mục tiêu.</div>`:''}</div>`}
+function rangeSeg(){return `<div class="seg">${[[30,'1 tháng'],[90,'3 tháng'],[180,'6 tháng'],[0,'Tất cả']].map(([v,l])=>`<button class="${chartRange===v?'on':''}" data-act="crange" data-v="${v}">${l}</button>`).join('')}</div>`}
 function vProgress(){
  const t=trend(),G2=GOALS[S.profile.goal],W=S.weights,first=W[0],last=W[W.length-1];
  let status='';
@@ -1064,7 +1122,12 @@ function vProgress(){
  else if(W.length)status=`<div class="small muted">Cần ít nhất 3 lần cân trong khoảng 2 tuần trở lên để tính xu hướng.</div>`;
  const sessions=Object.keys(S.log).filter(d=>Object.values(S.log[d]).some(L=>L.sets.some(x=>x.done))).length;
  return `<div class="card"><h2>Nhập cân nặng</h2><form data-form="wadd" style="display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:end"><label class="f">Ngày<input id="wd" type="date" value="${iso(today())}" max="${iso(today())}" required></label><label class="f">Cân nặng (kg)<input id="wk" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" placeholder="${fmt(latestW())}" required></label><button class="primary" type="submit">Lưu</button></form><div class="small muted">Cân mỗi Chủ Nhật, buổi sáng trước khi ăn. Cân thêm giữa tuần càng giúp xu hướng chính xác.</div></div>
- <div class="card"><h2>Cân nặng</h2>${W.length?`<div class="stats"><div class="stat"><span class="l">Hiện tại</span><span class="v num">${fmt(last.kg)} kg</span></div><div class="stat"><span class="l">Thay đổi</span><span class="v num">${last.kg-first.kg>0?'+':''}${fmt(last.kg-first.kg)} kg</span></div><div class="stat"><span class="l">Buổi đã tập</span><span class="v num">${sessions}</span></div></div>`:''}${chart()}${status}</div>
+ ${rangeSeg()}
+ <div class="card"><h2>Cân nặng</h2>${W.length?`<div class="stats"><div class="stat"><span class="l">Hiện tại</span><span class="v num">${fmt(last.kg)} kg</span></div><div class="stat"><span class="l">Thay đổi</span><span class="v num">${last.kg-first.kg>0?'+':''}${fmt(last.kg-first.kg)} kg</span></div><div class="stat"><span class="l">Buổi đã tập</span><span class="v num">${sessions}</span></div></div>`:''}${weightChart()}${status}</div>
+ <div class="card"><div class="row between"><h2>Vòng eo</h2>${(S.waist||[]).length>1?(()=>{const a=S.waist[0].cm,b=S.waist[S.waist.length-1].cm;return `<span class="small ${b<=a?'up':'down'}">${b-a>0?'+':''}${fmt(b-a,1)} cm</span>`})():''}</div>${waistChart()}
+  <form data-form="waist" style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end"><label class="f">Vòng eo hôm nay (cm)<input id="wst" type="text" inputmode="decimal" autocomplete="off" placeholder="${S.waist&&S.waist.length?fmt(S.waist[S.waist.length-1].cm,1):'vd 82'}" required></label><button type="submit">Lưu</button></form>
+  <div class="small muted">Cân nặng đứng yên mà vòng eo giảm nghĩa là đang giảm mỡ, tăng cơ.</div></div>
+ ${strengthCard()}${volumeCard()}${kcalCard()}
  ${S.adjLog.length?`<div class="card"><h2>Lịch sử điều chỉnh calo</h2><div class="wlist">${S.adjLog.slice().reverse().slice(0,8).map(a=>`<div class="r small"><span>${dm(a.d)}: ${esc(a.msg)}</span><b class="num">${a.delta>0?'+':''}${a.delta||'0'}</b></div>`).join('')}</div></div>`:''}
  ${W.length?`<div class="card"><h2>Các lần cân</h2><div class="wlist">${W.slice().reverse().map(x=>`<div class="r"><span>${dm(x.d)}/${x.d.slice(0,4)}</span><span class="row"><b class="num">${fmt(x.kg)} kg</b><button class="ghost" data-act="wdel" data-d="${x.d}" aria-label="Xoá lần cân ${dm(x.d)}">Xoá</button></span></div>`).join('')}</div></div>`:''}
  <div class="card"><h2>Cách app tự điều chỉnh</h2><div class="small">App vẽ đường xu hướng qua tất cả các lần cân trong 5 tuần gần nhất, nên một ngày giữ nước hay ăn mặn không làm lệch kết quả. Nếu tốc độ nhanh hoặc chậm hơn khoảng an toàn, calo được cộng hoặc trừ 150 kcal/ngày (tối đa ±600), mỗi tuần tối đa 1 lần. Calo không bao giờ xuống dưới mức năng lượng nghỉ (BMR).</div></div>`;
@@ -1158,6 +1221,7 @@ document.addEventListener('click',e=>{
  case 'wkMove':{const d=+b.dataset.i,t=+b.dataset.v,w=wkEdit();w.days=w.days.filter(x=>x!==d).concat(t);if(w.tt[d]){w.tt[t]=w.tt[d];delete w.tt[d]}save();selDay=t;toast(`Đã dời buổi sang ${DAYL[t].toLowerCase()}`);break}
  case 'wkTT':{const d=+b.dataset.i,w=wkEdit();if(b.dataset.v===S.profile.tt)delete w.tt[d];else w.tt[d]=b.dataset.v;save();break}
  case 'wkReset':{S.wk=S.wk||{};delete S.wk[weekKey()];save();toast('Đã về lịch mặc định');break}
+ case 'crange':chartRange=+b.dataset.v;break;
  case 'coolAll':runQueue(strQueue(b.dataset.v.split(',')));return;
  case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
@@ -1191,9 +1255,10 @@ document.addEventListener('click',e=>{
  render();
 });
 function readProfile(f,p){if(!f)return p;const n=id=>f.querySelector(id);p.age=+n('#pa').value||p.age;p.h=+n('#ph').value||p.h;{const w=num(n('#pw').value);if(w>=30&&w<=250)p.w=Math.round(w*10)/10}p.act=+n('#pact').value;p.exp=n('#pexp').value;if(n('#pwho'))p.who=n('#pwho').value;if(n('#ptt'))p.tt=n('#ptt').value;if(n('#peu'))p.eu=+n('#peu').value;const rt=n('#pret');if(rt){p.ret=rt.checked;if(p.ret&&!p.retStart)p.retStart=iso(today());if(!p.ret)p.retStart=''}const pp=n('#pp');if(pp){p.pct=[+pp.value||45,+n('#pc').value||30,+n('#pf').value||25]}return p}
-document.addEventListener('change',e=>{if(e.target.id!=='restore')return;const file=e.target.files&&e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||!d.profile)throw 0;S=merge(d);buildFoods();save();wiz=null;render();toast('Đã khôi phục dữ liệu')}catch(err){toast('File không hợp lệ')}};rd.readAsText(file)});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.strex!=null){strEx=e.target.value;render();return}if(e.target.id!=='restore')return;const file=e.target.files&&e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||!d.profile)throw 0;S=merge(d);buildFoods();save();wiz=null;render();toast('Đã khôi phục dữ liệu')}catch(err){toast('File không hợp lệ')}};rd.readAsText(file)});
 document.addEventListener('submit',e=>{
  const f=e.target;e.preventDefault();const k=f.dataset.form;
+ if(k==='waist'){const cm=num(f.querySelector('#wst').value);if(!(cm>=40&&cm<=200)){toast('Nhập vòng eo từ 40 đến 200 cm');return}const d=iso(today());S.waist=(S.waist||[]).filter(x=>x.d!==d).concat({d,cm:Math.round(cm*10)/10}).sort((a,b)=>a.d<b.d?-1:1);save();render();toast('Đã lưu vòng eo');return}
  if(k==='weigh'||k==='wadd'){const kg=num(f.querySelector(k==='weigh'?'#wq':'#wk').value);if(!(kg>=30&&kg<=250)){toast('Nhập cân nặng từ 30 đến 250 kg');return}const d=k==='wadd'?f.querySelector('#wd').value:iso(today());const a=addWeight(d,kg);render();toast(a&&a.delta?`Đã lưu. Calo ${a.delta>0?'tăng':'giảm'} ${Math.abs(a.delta)} kcal/ngày`:'Đã lưu cân nặng');return}
  if(k==='exadd'){const v=f.querySelector('#exin').value.trim();if(v&&!S.exclude.some(x=>x.toLowerCase()===v.toLowerCase())){S.exclude.push(v);save()}openPanels.add('excl');render();return}
  if(k==='wiz0'){readProfile(f,wiz.p);wiz.step=1;render();return}
