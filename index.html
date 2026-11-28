@@ -504,8 +504,8 @@ const BFAST=[
  {n:'Bún chả',it:[['Bún chả',1]]},
  {n:'Bánh bao và sữa tươi',it:[['Bánh bao nhân thịt',1],['Sữa tươi (Dalat Milk) không đường',200]]},
  {n:'Yến mạch sữa chua chuối',it:[['Yến mạch',50],['Sữa chua hy lạp',150],['Chuối tiêu',130]]},
- {n:'Khoai lang và trứng',it:[['Khoai lang (chín)',220],['Trứng',100]]},
- {n:'Bánh mì đen, trứng, sữa',it:[['Bánh mì gối đen',60],['Trứng',100],['Sữa tươi (Dalat Milk) không đường',200]]},
+ {n:'Khoai lang và trứng ốp la',it:[['Khoai lang (chín)',220],['Trứng ốp la',2]]},
+ {n:'Bánh mì đen, trứng ốp la, sữa',it:[['Bánh mì gối đen',60],['Trứng ốp la',2],['Sữa tươi (Dalat Milk) không đường',200]]},
  {n:'Xôi và giò lụa',it:[['Xôi trắng',200],['Giò lụa',80]]},
  {n:'Bánh cuốn và giò lụa',it:[['Bánh cuốn (không)',250],['Giò lụa',80]]},
  {n:'Overnight oats việt quất',eu:1,it:[['Yến mạch',60],['Sữa chua hy lạp',150],['Việt Quất',80]]},
@@ -771,6 +771,9 @@ function habits(){const key=(S.updatedAt||0)+'|'+today()+'|'+(S.learn!==false);i
  H.likeTop=[...H.like].filter(x=>FMAP[x]).sort((a,b)=>freq[b]-freq[a]).slice(0,4);H.avoidTop=[...H.avoid].slice(0,4);
  _hk=key;_hc=H;return H}
 function habitOpts(opts,H){if(!H.on)return opts;const bad=b=>H.avoid.has(b.n)||b.it.some(x=>H.avoid.has(x[0]));let o=opts.filter(b=>!bad(b));if(o.length<2)o=opts;return o.concat(o.filter(b=>b.it.some(x=>H.like.has(x[0]))))}
+const FIXB=[['Bánh mì 2 trứng',220],['Sữa tươi (Dalat Milk) không đường',180]];
+function fixOn(train){const m=S.profile.fixB||'train';return m==='all'||(m==='train'&&train)}
+function fixItems(){return (S.profile.fixItems||FIXB).filter(x=>FMAP[x[0]])}
 function fruitFor(day,j,list,bump){if(!list.length)return null;const wk=hash(weekKey())%list.length;return list[(wk+day*3+j*7+(bump||0))%list.length]}
 function menu(day){
  const T=calc(),ts=exTerms(),ok=n=>FMAP[n]&&!blocked(FMAP[n],ts),wk=weekKey(),pm=planMap(),train=pm[day]!==undefined;
@@ -781,7 +784,10 @@ function menu(day){
  const rk=(m,role)=>wk+'-'+day+'-'+m+'-'+role, seed=(m,role)=>rk(m,role)+':'+(S.reroll[rk(m,role)]||0);
  const euLvl=S.profile.eu==null?1:+S.profile.eu,eh=hash(wk+'eu'),euMeal=euLvl===0?'':euLvl===2?['l','d','d','l','d','l','d'][(day+eh)%7]:({1:'d',3:'l',5:'d'})[(day+eh)%7]||'';
  const plan=mealSlots(train,day);
- if(H.on&&H.skip.size){const drop=plan.slots.filter(x=>H.skip.has(x.ds)&&!x.pre&&!x.post);let add=0;
+ const FX=fixOn(train)?fixItems():[];
+ if(FX.length){const B=plan.slots.find(x=>x.type==='b');if(B){const fk=FX.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0),diff=B.share-fk/T.kcal;B.share=fk/T.kcal;B.fixed=1;
+  const mains=plan.slots.filter(x=>x.type==='main'),ms=mains.reduce((a,x)=>a+x.share,0);if(ms)mains.forEach(x=>{x.pshare=x.share;x.share+=diff*x.share/ms})}}
+ if(H.on&&H.skip.size){const drop=plan.slots.filter(x=>H.skip.has(x.ds)&&!x.pre&&!x.post&&!x.fixed);let add=0;
   for(const x of drop){if(x.fill){add+=0.08;x.note='Bạn thường không ăn bữa này. Có thể gộp vào bữa tối.';x.skipNote=1}else add+=x.share||0;learned.push(x.name.replace(/ \(.*\)$/,'').toLowerCase())}
   plan.slots=plan.slots.filter(x=>!drop.includes(x)||x.fill);const mains=plan.slots.filter(x=>x.type==='main'),ms=mains.reduce((a,x)=>a+x.share,0);if(ms)mains.forEach(x=>x.share+=add*x.share/ms)}
  const meals=[];let missing=false,fj=0;const usedFruit=new Set();
@@ -790,7 +796,8 @@ function menu(day){
  const base=sl=>({k:sl.k,name:sl.name,time:sl.time,note:sl.note,ds:sl.ds,pre:sl.pre,post:sl.post,items:[]});
  let lunchP=null;
  for(const sl of plan.slots){const M=base(sl);meals.push(M);
-  if(sl.type==='b'){const opts=BFAST.filter(b=>b.it.every(x=>ok(x[0]))&&(euLvl>0||!b.eu)&&(euLvl===2||!b.eu||(day+eh)%7===6));const b=pick(habitOpts(opts,H),seed('b','main'));const tgt=T.kcal*sl.share;
+  if(sl.type==='b'&&sl.fixed){FX.forEach(([n,q])=>M.items.push(mk(n,'main',q,'b',{fixed:1,how:/trứng/i.test(n)?'Trứng ốp la hoặc rán ít dầu':''})));M.dish='bữa cố định';M.fixed=1}
+  else if(sl.type==='b'){const opts=BFAST.filter(b=>b.it.every(x=>ok(x[0]))&&(euLvl>0||!b.eu)&&(euLvl===2||!b.eu||(day+eh)%7===6));const b=pick(habitOpts(opts,H),seed('b','main'));const tgt=T.kcal*sl.share;
    if(b){const bs=b.it.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0);const mm=clamp(Math.round(tgt/bs*4)/4,0.75,1.5);b.it.forEach(([n,q])=>{const f=FMAP[n];let qq=f.u==='g'?r10(q*mm):Math.round(q*mm*4)/4;if(EGGMAX[n]!=null)qq=Math.min(qq,EGGMAX[n]);M.items.push(mk(n,'main',qq,'b',{label:b.n}))});M.dish=b.n}else missing=true}
   else if(sl.type==='main'&&euMeal===sl.k&&sl.k==='l'&&EUDISH.some(b=>b.it.every(x=>ok(x[0])))){
    const opts=EUDISH.filter(b=>b.it.every(x=>ok(x[0])));const b=pick(habitOpts(opts,H),seed(sl.k,'eu'));const tgt=T.kcal*sl.share;
@@ -800,7 +807,7 @@ function menu(day){
    if(fr)M.items.push(mk(fr,'fruit',frq,sl.k,{dessert:1}))}
   else if(sl.type==='main'){
    const EU=euMeal===sl.k&&L.protEU.length&&L.carbEU.length;if(EU){M.dish='kiểu Âu';M.euKey=sl.k}
-   const Km=T.kcal*sl.share,Pm=T.p*sl.share*(sl.post?1.3:1.2);const pf=pick(EU?L.protEU:L.prot,seed(sl.k,'prot'),sl.k==='d'?lunchP:null),cf=pick(EU?L.carbEU:(L[sl.carbRole].length?L[sl.carbRole]:L.carbL),seed(sl.k,'carb')),vf=pick(EU&&L.vegEU.length?L.vegEU:L.veg,seed(sl.k,'veg'));
+   const Km=T.kcal*sl.share,Pm=T.p*(sl.pshare||sl.share)*(sl.post?1.3:1.2);const pf=pick(EU?L.protEU:L.prot,seed(sl.k,'prot'),sl.k==='d'?lunchP:null),cf=pick(EU?L.carbEU:(L[sl.carbRole].length?L[sl.carbRole]:L.carbL),seed(sl.k,'carb')),vf=pick(EU&&L.vegEU.length?L.vegEU:L.veg,seed(sl.k,'veg'));
    if(!pf){missing=true;continue}
    const P=FMAP[pf],C=cf?FMAP[cf]:null,V=vf?FMAP[vf]:null,O=FMAP['Dầu ăn / dầu ô liu (nấu)'];
    let fr=null,frq=0,frv={k:0,p:0,c:0,f:0};if(sl.fruit){fr=nextFruit(sl.k);if(fr){const F=FMAP[fr];frq=F.u==='g'?(F.g>=120?F.g:150):1;frv=portion(F,frq)}}
@@ -814,7 +821,7 @@ function menu(day){
   else if(sl.type==='snack'&&!sl.fill){
    // fixed-size snack: protein source + fruit (+ starch for manual workers), low fat before training
    const K=T.kcal*sl.share;let used=0;
-   const dl=sl.whey&&ok('whey')?'whey':pick(L.dairy.filter(n=>!sl.pre||FMAP[n].f/(FMAP[n].k||1)<0.07||n==='whey'),seed(sl.k,'dairy'))||pick(L.dairy,seed(sl.k,'dairy'));
+   const dl=sl.whey&&FX.length?null:sl.whey&&ok('whey')?'whey':pick(L.dairy.filter(n=>!sl.pre||FMAP[n].f/(FMAP[n].k||1)<0.07||n==='whey'),seed(sl.k,'dairy'))||pick(L.dairy,seed(sl.k,'dairy'));
    if(dl){const D=FMAP[dl];const q=D.u==='g'?clamp(r10(Math.min(K*0.45,160)/(D.k/D.g)),100,250):(dl==='whey'?WHEYMAX:1);M.items.push(mk(dl,'dairy',q,sl.k));used+=portion(D,q).k}
    if(sl.carb&&ok('Khoai lang (chín)')&&K-used>180){const F=FMAP['Khoai lang (chín)'];const q=clamp(r10((K-used)*0.5/(F.k/F.g)),100,250);M.items.push(mk(F.n,'carb',q,sl.k,{fixed:1}));used+=portion(F,q).k}
    const pre=sl.pre&&ok('Chuối tiêu')&&!usedFruit.has('Chuối tiêu')?'Chuối tiêu':null;const fr=pre||nextFruit(sl.k);if(pre)usedFruit.add(pre);
@@ -1052,7 +1059,7 @@ function vPlan(){
   ${M.missing?`<div class="banner warn small">Danh sách loại trừ đang chặn hết món cho một bữa. Hãy bớt mục trong "Món không ăn được".</div>`:''}
   <button data-act="copyPlan" data-i="${selMealDay}">Chép thực đơn này vào nhật ký</button></div>
  ${dayCtl(selMealDay,'meal')}
- <div class="card" style="gap:0">${M.meals.map(m=>{if(m.marker)return `<div class="meal trainmark"><b>🏋 ${esc(m.name)}</b>${m.time?`<span class="small muted">${m.time}</span>`:''}</div>`;const mk=m.items.reduce((a,i)=>a+i.k,0);return `<div class="meal"><div class="hd"><b>${m.time?`<span class="mtime">${m.time}</span> `:''}${m.name}${m.dish?`: ${esc(m.dish)}`:''} <span class="muted small" style="font-weight:500">· ${fmt(mk,0)} kcal</span></b>${m.k==='b'?`<button class="ghost sm" data-act="reroll" data-n="${esc(m.dish||'')}" data-k="${wk}-${selMealDay}-b-main">Đổi món</button>`:m.items.some(i=>i.role==='eu')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-eu">Đổi món</button>`:''}</div>
+ <div class="card" style="gap:0">${M.meals.map(m=>{if(m.marker)return `<div class="meal trainmark"><b>🏋 ${esc(m.name)}</b>${m.time?`<span class="small muted">${m.time}</span>`:''}</div>`;const mk=m.items.reduce((a,i)=>a+i.k,0);return `<div class="meal"><div class="hd"><b>${m.time?`<span class="mtime">${m.time}</span> `:''}${m.name}${m.dish?`: ${esc(m.dish)}`:''} <span class="muted small" style="font-weight:500">· ${fmt(mk,0)} kcal</span></b>${m.k==='b'&&!m.fixed?`<button class="ghost sm" data-act="reroll" data-n="${esc(m.dish||'')}" data-k="${wk}-${selMealDay}-b-main">Đổi món</button>`:m.items.some(i=>i.role==='eu')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-eu">Đổi món</button>`:''}</div>
   ${m.note?`<div class="small muted mnote">${esc(m.note)}</div>`:''}${m.items.map(i=>itemRow(i,(m.k!=='b'&&!i.fixed&&i.role!=='none'&&i.role!=='nut')?`<button class="ghost sm" data-act="reroll" data-n="${esc(i.n)}" data-k="${wk}-${selMealDay}-${m.k}-${i.role}" aria-label="Đổi ${esc(i.n)}">Đổi</button>`:'')).join('')||'<div class="muted small">Không có món phù hợp.</div>'}</div>`}).join('')}</div>
  <div class="card"><h2>Ghi chú</h2><ul class="list-plain small"><li>Số liệu món ăn lấy từ bảng tính calo của bạn. Trong bảng, ức gà, thăn bò, thăn heo và cơm là số liệu đã nấu chín; bò nạc, đùi gà, cá hồi, tôm, thịt heo mông là số liệu còn sống. App tự quy đổi.</li><li>1 chén cơm ≈ 150g.</li><li>Mỗi bữa chính đã tính 7g dầu ăn cho cả bữa (áp chảo, xào). Luộc, hấp hoặc nướng thì bớt dầu, calo sẽ thấp hơn một chút.</li><li>Whey tối đa 1 muỗng mỗi bữa, trứng tối đa 2 quả mỗi ngày. Phần đạm còn lại lấy từ thịt, cá.</li><li>Bấm "Đổi" để thay riêng một món, app tự tính lại gram cho khớp calo.</li></ul></div>`;
 }
@@ -1190,6 +1197,12 @@ function profileFields(p){return `<div class="seg" role="radiogroup" aria-label=
   <label class="f">Kinh nghiệm tập<select id="pexp">${Object.entries(EXP).map(([k,l])=>`<option value="${k}" ${p.exp===k?'selected':''}>${l}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="pret" ${p.ret?'checked':''}><span>Mới tập lại sau thời gian nghỉ dài (từ 2 tháng trở lên)<small class="muted">3 tuần đầu tạ gợi ý bắt đầu ở 65% rồi tăng dần lên 80% và 90%.</small></span></label>`}
 function goalFields(p){return `<div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button type="button" class="goal ${p.goal===k?'on':''}" data-act="goal" data-v="${k}">${g.n}<span>${g.d}</span></button>`).join('')}</div>`}
+function fixCard(){const m=S.profile.fixB||'train',FX=fixItems(),k=FX.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0),pr=FX.reduce((a,[n,q])=>a+portion(FMAP[n],q).p,0);
+ return `<div class="card"><h2>Bữa sáng cố định</h2><div class="small muted">Thay bữa sáng trong thực đơn. Nếu tập buổi sáng thì đây là bữa sau tập. Các bữa còn lại tự bù cho đủ calo và đạm.</div>
+ <div class="seg"><button class="${m==='train'?'on':''}" data-act="fixB" data-v="train">Ngày tập</button><button class="${m==='all'?'on':''}" data-act="fixB" data-v="all">Mọi ngày</button><button class="${m==='off'?'on':''}" data-act="fixB" data-v="off">Tắt</button></div>
+ ${m!=='off'?`<ul class="list-plain small">${FX.map(([n,q])=>`<li>${esc(n==='Bánh mì 2 trứng'?'Bánh mì 2 trứng ốp la':n==='Sữa tươi (Dalat Milk) không đường'?'Sữa tươi không đường':n)}: ${qtyTxt(FMAP[n],q)}</li>`).join('')}</ul>
+ <div class="row" style="gap:8px;align-items:center"><span class="small">Sữa mỗi hộp</span><div class="seg">${[110,180,220].map(v=>`<button class="${(FX.find(x=>x[0].startsWith('Sữa tươi'))||[0,180])[1]===v?'on':''}" data-act="fixMilk" data-v="${v}">${v}ml</button>`).join('')}</div></div>
+ <div class="small muted">Tổng ${fmt(k,0)} kcal, ${fmt(pr,0)}g đạm. Đã dùng 2 trứng, nên các bữa khác trong ngày không có trứng.</div>`:''}</div>`}
 function vProfile(){
  const p=draft||Object.assign({},S.profile,{w:latestW()}),T=calc();
  return `<form class="card" data-form="profile"><h2>Thông tin cơ thể</h2>${profileFields(p)}
@@ -1198,6 +1211,7 @@ function vProfile(){
   <div class="seg"><button type="button" class="${p.macro!=='custom'?'on':''}" data-act="macro" data-v="auto">Tự động theo cân nặng</button><button type="button" class="${p.macro==='custom'?'on':''}" data-act="macro" data-v="custom">Tự chọn %</button></div>
   <div class="grid3" ${p.macro==='custom'?'':'hidden'} id="pctbox"><label class="f">% Đạm<input id="pp" type="number" min="10" max="60" value="${p.pct[0]}"></label><label class="f">% Tinh bột<input id="pc" type="number" min="5" max="70" value="${p.pct[1]}"></label><label class="f">% Béo<input id="pf" type="number" min="15" max="60" value="${p.pct[2]}"></label></div>
   <button class="primary" type="submit">Lưu hồ sơ</button></form>
+ ${fixCard()}
  <div class="card"><h2>Cách tính</h2>
   <div class="stats"><div class="stat"><span class="l">BMR</span><span class="v num">${fmt(T.bmr,0)}</span></div><div class="stat"><span class="l">TDEE</span><span class="v num">${fmt(T.tdee,0)}</span></div><div class="stat"><span class="l">Mục tiêu</span><span class="v num">${fmt(T.kcal,0)}</span></div></div>
   <ul class="list-plain small"><li>BMR (năng lượng nghỉ) theo công thức Mifflin-St Jeor. Calo mục tiêu không bao giờ thấp hơn BMR.</li><li>TDEE = BMR × hệ số vận động ${S.profile.act}.</li><li>${esc(GOALS[S.profile.goal].n)}: ${GOALS[S.profile.goal].adj>0?'+':''}${Math.round(GOALS[S.profile.goal].adj*100)}% TDEE${S.kcalOffset?`, cộng điều chỉnh ${S.kcalOffset>0?'+':''}${S.kcalOffset} kcal theo cân nặng`:''}.</li><li>${S.profile.macro==='custom'?`Tự chọn: đạm ${S.profile.pct[0]}%, tinh bột ${S.profile.pct[1]}%, béo ${S.profile.pct[2]}%.`:`Đạm ${GOALS[S.profile.goal].prot} g/kg, chất béo 25% calo, còn lại là tinh bột.`} Hiện tại: ${T.p}g đạm, ${T.c}g tinh bột, ${T.f}g béo.</li></ul>
@@ -1271,6 +1285,8 @@ document.addEventListener('click',e=>{
  case 'crange':chartRange=+b.dataset.v;break;
  case 'learnTog':S.learn=S.learn===false;save();toast(S.learn===false?'Đã tắt học thói quen':'Đã bật học thói quen');break;
  case 'learnReset':S.rej={};S.planned={};save();toast('Đã xoá dữ liệu đã học. Nhật ký vẫn giữ nguyên.');break;
+ case 'fixB':S.profile.fixB=b.dataset.v;save();toast(b.dataset.v==='off'?'Đã tắt bữa sáng cố định':'Đã đặt bữa sáng cố định');break;
+ case 'fixMilk':{const v=+b.dataset.v;S.profile.fixItems=FIXB.map(x=>x[0].startsWith('Sữa tươi')?[x[0],v]:x);save();break}
  case 'coolAll':runQueue(strQueue(b.dataset.v.split(',')));return;
  case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
