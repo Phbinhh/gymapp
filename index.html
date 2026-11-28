@@ -543,14 +543,14 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 
 /* ===================== STATE ===================== */
 const KEY='gymplan.v1';
-const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},hist:{},waist:[],exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},customFoods:[],updatedAt:0};
+const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},hist:{},waist:[],exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},planned:{},rej:{},customFoods:[],updatedAt:0};
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function merge(x){const st=Object.assign(clone(DEFAULT),x||{});st.profile=Object.assign(clone(DEFAULT.profile),(x&&x.profile)||{});if(x&&x.v!==2){st.v=2;st.onboarded=!st.sample}if(!st.planStart)st.planStart=weekKey();return st}
 let S=merge(null);
 try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
 
 let docRef=null,writing=false,pending=false,saveT=null;
-function prune(){const cut=new Date(today());cut.setDate(cut.getDate()-150);const c=iso(cut);const old=Object.keys(S.log).filter(k=>k<c);if(old.length){S.hist=S.hist||{};const st=logStats(old);Object.entries(st).forEach(([w,v])=>{S.hist[w]=v})}for(const k of old)delete S.log[k];const cd=new Date(today());cd.setDate(cd.getDate()-90);const c2=iso(cd);for(const k of Object.keys(S.diary))if(k<c2)delete S.diary[k]}
+function prune(){const cut=new Date(today());cut.setDate(cut.getDate()-150);const c=iso(cut);const old=Object.keys(S.log).filter(k=>k<c);if(old.length){S.hist=S.hist||{};const st=logStats(old);Object.entries(st).forEach(([w,v])=>{S.hist[w]=v})}for(const k of old)delete S.log[k];const cd=new Date(today());cd.setDate(cd.getDate()-90);const c2=iso(cd);for(const k of Object.keys(S.diary))if(k<c2)delete S.diary[k];for(const k of Object.keys(S.planned||{}))if(k<c2)delete S.planned[k]}
 function save(){S.updatedAt=Date.now();prune();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
 async function push(){if(!docRef)return;if(writing){pending=true;return}writing=true;try{await docRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt});setSync(true)}catch(e){setSync(false)}writing=false;if(pending){pending=false;push()}}
 function setSync(on){const el=document.getElementById('sync');el.classList.toggle('cloud',on);el.querySelector('span').textContent=on?'Đã lưu vào tài khoản':'Lưu trên máy này'}
@@ -751,23 +751,49 @@ function mealSlots(train,day){const p=S.profile,who=WHO[p.who]?p.who:'vp',t0=day
  else{SN.pre=1;SN.name=ca?'Bữa phụ trước tập':'Bữa phụ trước tập';SN.time=tt==='chieu'?'15:45':'17:00';SN.note='1,5–2 tiếng trước khi tập: tinh bột dễ tiêu và một ít đạm, hạn chế chất béo để không đầy bụng.';post(D);D.time=tt==='chieu'?'18:45':'20:00';D.share+=0.04;L.share-=0.04;mark={after:'s'}}
  if(ca)S0.forEach(x=>x.time='');
  return {slots:S0,tt,mark:Object.assign(mark,{time:ca?'':TT[tt].t})}}
+/* ---------- eating-habit learning ---------- */
+let _hk='',_hc=null;
+function habits(){const key=(S.updatedAt||0)+'|'+today()+'|'+(S.learn!==false);if(_hk===key&&_hc)return _hc;
+ const CARBS=new Set([...R.carbL,...R.carbD,...R.carbEU]);
+ const td=iso(today()),cut=new Date(today());cut.setDate(cut.getDate()-28);const c=iso(cut);
+ const days=Object.keys(S.diary).filter(d=>d>=c&&d<td&&(S.diary[d]||[]).length).sort();
+ const n=days.length,H={n,on:S.learn!==false&&n>=7,need:Math.max(0,7-n),like:new Set(),avoid:new Set(),skip:new Set(),carbG:0,likeTop:[],avoidTop:[]};
+ const freq={},pl={},miss={},cq=[],sd=[0,0,0,0,0];
+ for(const d of days){const seen=new Set(),sl=new Set();
+  for(const x of S.diary[d]){seen.add(x.n);sl.add(x.s);const F=FMAP[x.n];if((x.s===2||x.s===4)&&CARBS.has(x.n)&&F&&F.u==='g')cq.push(+x.qty)}
+  sl.forEach(i=>{if(sd[i]!=null)sd[i]++});seen.forEach(nm=>freq[nm]=(freq[nm]||0)+1);
+  const P=(S.planned||{})[d];if(P)P.forEach(nm=>{pl[nm]=(pl[nm]||0)+1;if(!seen.has(nm))miss[nm]=(miss[nm]||0)+1})}
+ Object.entries(freq).forEach(([nm,f])=>{if(f>=3&&f/n>=0.2)H.like.add(nm)});
+ Object.entries(pl).forEach(([nm,k])=>{if(k>=2&&(miss[nm]||0)/k>=0.6&&!H.like.has(nm))H.avoid.add(nm)});
+ Object.entries(S.rej||{}).forEach(([nm,r])=>{if(r>=3&&!H.like.has(nm))H.avoid.add(nm)});
+ if(cq.length>=5){cq.sort((a,b)=>a-b);H.carbG=cq[Math.floor(cq.length/2)]}
+ if(n>=7)[0,1,3].forEach(i=>{if(sd[i]/n<0.25)H.skip.add(i)});
+ H.likeTop=[...H.like].filter(x=>FMAP[x]).sort((a,b)=>freq[b]-freq[a]).slice(0,4);H.avoidTop=[...H.avoid].slice(0,4);
+ _hk=key;_hc=H;return H}
+function habitOpts(opts,H){if(!H.on)return opts;const bad=b=>H.avoid.has(b.n)||b.it.some(x=>H.avoid.has(x[0]));let o=opts.filter(b=>!bad(b));if(o.length<2)o=opts;return o.concat(o.filter(b=>b.it.some(x=>H.like.has(x[0]))))}
 function fruitFor(day,j,list,bump){if(!list.length)return null;const wk=hash(weekKey())%list.length;return list[(wk+day*3+j*7+(bump||0))%list.length]}
 function menu(day){
  const T=calc(),ts=exTerms(),ok=n=>FMAP[n]&&!blocked(FMAP[n],ts),wk=weekKey(),pm=planMap(),train=pm[day]!==undefined;
  const L={};for(const k in R)L[k]=R[k].filter(ok);
  if(S.profile.who==='sv'){const c=L.prot.filter(x=>CHEAP.includes(x));if(c.length>=3)L.prot=c}
+ const H=habits(),learned=[];
+ if(H.on){for(const k in L){const f=L[k].filter(n=>!H.avoid.has(n));if(f.length>=2)L[k]=f;L[k]=L[k].concat(L[k].filter(n=>H.like.has(n)))}}
  const rk=(m,role)=>wk+'-'+day+'-'+m+'-'+role, seed=(m,role)=>rk(m,role)+':'+(S.reroll[rk(m,role)]||0);
  const euLvl=S.profile.eu==null?1:+S.profile.eu,eh=hash(wk+'eu'),euMeal=euLvl===0?'':euLvl===2?['l','d','d','l','d','l','d'][(day+eh)%7]:({1:'d',3:'l',5:'d'})[(day+eh)%7]||'';
- const plan=mealSlots(train,day);const meals=[];let missing=false,fj=0;const usedFruit=new Set();
+ const plan=mealSlots(train,day);
+ if(H.on&&H.skip.size){const drop=plan.slots.filter(x=>H.skip.has(x.ds)&&!x.pre&&!x.post);let add=0;
+  for(const x of drop){if(x.fill){add+=0.08;x.note='Bạn thường không ăn bữa này. Có thể gộp vào bữa tối.';x.skipNote=1}else add+=x.share||0;learned.push(x.name.replace(/ \(.*\)$/,'').toLowerCase())}
+  plan.slots=plan.slots.filter(x=>!drop.includes(x)||x.fill);const mains=plan.slots.filter(x=>x.type==='main'),ms=mains.reduce((a,x)=>a+x.share,0);if(ms)mains.forEach(x=>x.share+=add*x.share/ms)}
+ const meals=[];let missing=false,fj=0;const usedFruit=new Set();
  const mk=(name,role,qty,m,extra)=>{const f=FMAP[name];const v=portion(f,qty);return Object.assign({n:name,qty,role,mk:m,amt:qtyTxt(f,qty),how:(role==='prot'||role==='carb'||role==='veg')?howTo(name,role):''},v,extra||{})};
  const nextFruit=m=>{const role='fruit';let bump=S.reroll[rk(m,role)]||0,fr=null;for(let t=0;t<L.fruit.length;t++){fr=fruitFor(day,fj,L.fruit,bump+t);if(!usedFruit.has(fr))break}fj++;if(fr)usedFruit.add(fr);return fr};
  const base=sl=>({k:sl.k,name:sl.name,time:sl.time,note:sl.note,ds:sl.ds,pre:sl.pre,post:sl.post,items:[]});
  let lunchP=null;
  for(const sl of plan.slots){const M=base(sl);meals.push(M);
-  if(sl.type==='b'){const opts=BFAST.filter(b=>b.it.every(x=>ok(x[0]))&&(euLvl>0||!b.eu)&&(euLvl===2||!b.eu||(day+eh)%7===6));const b=pick(opts,seed('b','main'));const tgt=T.kcal*sl.share;
+  if(sl.type==='b'){const opts=BFAST.filter(b=>b.it.every(x=>ok(x[0]))&&(euLvl>0||!b.eu)&&(euLvl===2||!b.eu||(day+eh)%7===6));const b=pick(habitOpts(opts,H),seed('b','main'));const tgt=T.kcal*sl.share;
    if(b){const bs=b.it.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0);const mm=clamp(Math.round(tgt/bs*4)/4,0.75,1.5);b.it.forEach(([n,q])=>{const f=FMAP[n];let qq=f.u==='g'?r10(q*mm):Math.round(q*mm*4)/4;if(EGGMAX[n]!=null)qq=Math.min(qq,EGGMAX[n]);M.items.push(mk(n,'main',qq,'b',{label:b.n}))});M.dish=b.n}else missing=true}
   else if(sl.type==='main'&&euMeal===sl.k&&sl.k==='l'&&EUDISH.some(b=>b.it.every(x=>ok(x[0])))){
-   const opts=EUDISH.filter(b=>b.it.every(x=>ok(x[0])));const b=pick(opts,seed(sl.k,'eu'));const tgt=T.kcal*sl.share;
+   const opts=EUDISH.filter(b=>b.it.every(x=>ok(x[0])));const b=pick(habitOpts(opts,H),seed(sl.k,'eu'));const tgt=T.kcal*sl.share;
    let fr=null;if(sl.fruit){fr=nextFruit(sl.k)}const frq=fr?(FMAP[fr].g>=120?FMAP[fr].g:150):0,frk=fr?portion(FMAP[fr],frq).k:0;
    const bs=b.it.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0);const mm=clamp(Math.round((tgt-frk)/bs*4)/4,0.75,1.75);
    b.it.forEach(([n,q])=>{const f=FMAP[n];const qq=f.u==='g'?r10(q*mm):Math.round(q*mm*4)/4;M.items.push(mk(n,'eu',qq,sl.k,{fixed:1}))});M.dish=b.n+' (món Âu)';M.euKey=sl.k;
@@ -781,6 +807,7 @@ function menu(day){
    const fatty=P.f/P.g>0.08,oilG=fatty?0:7,pmax=fatty?150:250;const vq=V?200:0,vv=V?portion(V,vq):{k:0,p:0,c:0,f:0},ov=portion(O,oilG);
    let gc=C?150:0,gp=0;
    for(let it=0;it<3;it++){const cp=C?portion(C,gc).p:0;gp=clamp(r10((Pm-vv.p-cp-frv.p)/(P.p/P.g)),80,pmax);const left=Km-portion(P,gp).k-vv.k-ov.k-frv.k;gc=C?clamp(r10(left/(C.k/C.g)),0,450):0}
+   if(H.on&&H.carbG&&C&&C.u==='g'&&!EU){const cap=Math.max(80,r10(H.carbG*1.15));if(gc>cap){const ex=(gc-cap)*C.k/C.g;gc=cap;gp=clamp(r10(gp+ex*0.5/(P.k/P.g)),80,pmax);M.carbCap=1}}
    M.items.push(mk(pf,'prot',gp,sl.k));if(C&&gc>=40)M.items.push(mk(cf,'carb',gc,sl.k));if(V)M.items.push(mk(vf,'veg',vq,sl.k));if(oilG)M.items.push(mk(O.n,'oil',oilG,sl.k,{fixed:1}));
    if(fr)M.items.push(mk(fr,'fruit',frq,sl.k,{dessert:1}));
    if(sl.k==='l')lunchP=pf}
@@ -804,10 +831,11 @@ function menu(day){
   {let def=T.p-tot().p;if(def>4){const mains=meals.filter(m=>m.items.some(i=>i.role==='prot'));for(const m of mains){if(def<=4)break;const pi=m.items.find(i=>i.role==='prot'),P=FMAP[pi.n];const add=Math.min(r10(def/mains.length/(P.p/P.g))+10,(P.f/P.g>0.08?150:250)-pi.qty);if(add<10)continue;const nq=pi.qty+add,oldK=pi.k,oldP=pi.p;Object.assign(pi,mk(pi.n,'prot',nq,m.k));def-=pi.p-oldP;const ci=m.items.find(i=>i.role==='carb');if(ci){const C=FMAP[ci.n];const cq=Math.max(60,r10(ci.qty-(pi.k-oldK)/(C.k/C.g)));Object.assign(ci,mk(ci.n,'carb',cq,m.k))}}}}
   {const def=T.p-tot().p,y=['Sữa chua hy lạp','Phô mai cottage','Sữa chua Vinamilk không đường'].find(n=>ok(n)&&!sn.items.some(i=>i.n===n));if(def>8&&y){const F=FMAP[y];sn.items.push(mk(y,'dairy',clamp(r10(def/(F.p/F.g)),100,300),'s',{fixed:1}))}}
   for(const cb of ['Khoai lang (chín)','Yến mạch','Bánh mì nguyên cám'].filter(ok)){const left=T.kcal-tot().k;if(left<=150)break;const F=FMAP[cb];const q=clamp(r10(left/(F.k/F.g)),40,cb==='Khoai lang (chín)'?350:80);sn.items.push(mk(cb,'carb',q,'s',{fixed:1}))}
+  {const sk=sn.items.reduce((x,i)=>x+i.k,0);if(sk>600&&H.on&&(learned.length||meals.some(m=>m.carbCap)))sn.note=`Bữa này lớn (${Math.round(sk)} kcal) vì bạn ${learned.length?'hay bỏ '+learned.join(', '):''}${learned.length&&meals.some(m=>m.carbCap)?' và ':''}${meals.some(m=>m.carbCap)?'quen ăn ít cơm':''}. Có thể chia làm 2 lần trong buổi chiều.`}
   if(!sn.items.length)sn.items.push({n:'Không cần thêm',amt:'Đã đủ calo hôm nay',k:0,p:0,c:0,f:0,role:'none'})}
  const out=meals.filter(m=>m.items.length||m.k==='s');
  if(plan.mark){const i=out.findIndex(m=>m.k===plan.mark.after);out.splice(i+1,0,{k:'train',marker:1,name:'Buổi tập',time:plan.mark.time,items:[]})}
- return {meals:out,tot:tot(),T,missing,train,who:S.profile.who||'vp',tt:plan.tt};
+ return {meals:out,tot:tot(),T,missing,train,who:S.profile.who||'vp',tt:plan.tt,H,skipped:learned,carbCap:meals.some(m=>m.carbCap)};
 }
 function weekPlans(){return [0,1,2,3,4,5,6].map(menu)}
 function groceries(){const agg={};weekPlans().forEach(M=>M.meals.forEach(m=>m.items.forEach(i=>{if(!FMAP[i.n])return;agg[i.n]=(agg[i.n]||0)+i.qty})));return agg}
@@ -996,17 +1024,36 @@ function exclCard(){
 }
 function itemRow(i,actHtml){return `<div class="item"><span class="nm">${esc(i.n)}${i.how?`<small class="how">${esc(i.how)}</small>`:''}</span><span class="am">${esc(i.amt)}${i.k?` · Đ ${Math.round(i.p)}g · TB ${Math.round(i.c)}g · B ${Math.round(i.f)}g`:''}</span><span class="kc">${Math.round(i.k)}<small>kcal</small></span><span class="act">${actHtml||''}</span></div>`}
 function wmodeCard(){return `<div class="card" style="gap:8px"><div class="row between"><h2>Cân thức ăn khi</h2></div><div class="seg"><button class="${S.wmode!=='raw'?'on':''}" data-act="wmode" data-v="cooked">Đã nấu chín</button><button class="${S.wmode==='raw'?'on':''}" data-act="wmode" data-v="raw">Còn sống</button></div><div class="small muted">Thịt, cá, cơm hiện cả 2 số. Thịt mất khoảng 25–30% trọng lượng khi nấu, 100g gạo nấu thành khoảng 250g cơm.</div></div>`}
+function weekSum(){const T=calc(),days=[];for(let i=7;i>=1;i--){const d=new Date(today());d.setDate(d.getDate()-i);const ds=iso(d);if((S.diary[ds]||[]).length)days.push(ds)}
+ if(!days.length)return null;const tt=days.map(diaryTotals),k=tt.reduce((a,x)=>a+x.k,0)/days.length,pr=tt.reduce((a,x)=>a+x.p,0)/days.length;return {n:days.length,k,p:pr,dk:k-T.kcal,pct:(k-T.kcal)/T.kcal*100,dp:pr-T.p,T}}
+function habitCard(){const H=habits(),W=weekSum(),pk='habit';const tips=[];
+ if(W){if(W.pct<-10)tips.push(`Trung bình thiếu ${fmt(-W.dk,0)} kcal/ngày. ${H.skip.has(0)?'Bạn hay bỏ bữa sáng nên thực đơn đã dồn sang bữa trưa và tối, cố ăn hết phần đó.':'Thêm 1 bữa phụ (chuối và sữa chua) hoặc thêm nửa chén cơm vào mỗi bữa chính.'}`);
+  else if(W.pct>10)tips.push(`Trung bình dư ${fmt(W.dk,0)} kcal/ngày. Bớt đồ chiên, nước ngọt và đồ ăn vặt trước, giữ nguyên phần thịt cá.`);
+  if(W.dp<-W.T.p*0.1)tips.push(`Đạm thiếu khoảng ${fmt(-W.dp,0)}g/ngày. Thêm 100–150g ức gà hoặc 1 muỗng whey là đủ.`);
+  if(W.n<5&&tips.length<2)tips.push(`Tuần qua mới ghi ${W.n}/7 ngày. Ghi đủ hơn để số liệu và thực đơn sát thực tế hơn.`);
+  if(!tips.length)tips.push('Tuần qua ăn sát mục tiêu cả calo lẫn đạm. Giữ nhịp này.')}
+ const head=W?`Tuần qua: TB ${fmt(W.k,0)} kcal (${W.pct>0?'+':''}${fmt(W.pct,0)}%) · đạm ${fmt(W.p,0)}g`:'Chưa có nhật ký tuần qua';
+ const L=[];if(H.on){if(H.likeTop.length)L.push(`Hay ăn, được ưu tiên: ${H.likeTop.map(esc).join(', ')}`);if(H.avoidTop.length)L.push(`Hay đổi hoặc bỏ, đã giảm: ${H.avoidTop.map(esc).join(', ')}`);if(H.carbG)L.push(`Phần cơm hoặc tinh bột quen: khoảng ${fmt(H.carbG,0)}g mỗi bữa chính. Phần thiếu được bù ở bữa phụ.`);
+  const sk=[...H.skip].filter(i=>i!==1||S.profile.who==='ld').map(i=>SLOTS[i].split(' /')[0].toLowerCase());if(sk.length)L.push(`Hay bỏ bữa ${sk.join(', ')}: calo đã dồn sang các bữa còn lại.`);if(!L.length)L.push('Chưa thấy thói quen nào khác biệt, thực đơn giữ như mặc định.')}
+ return `<details class="card" data-panel="${pk}" ${openPanels.has(pk)?'open':''}><summary class="plain row between"><span><h2 style="display:inline">Thói quen ăn uống</h2><br><span class="small">${head}</span></span><span class="muted">Xem</span></summary>
+ <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+ ${W?`<div class="stats"><div class="stat"><span class="l">Ngày có ghi</span><span class="v num">${W.n}/7</span></div><div class="stat"><span class="l">Calo TB</span><span class="v num" style="color:var(${Math.abs(W.pct)<=10?'--good':'--warn'})">${fmt(W.k,0)}</span></div><div class="stat"><span class="l">Đạm TB</span><span class="v num" style="color:var(${W.dp>=-W.T.p*0.1?'--good':'--warn'})">${fmt(W.p,0)}g</span></div></div>
+ <div class="small muted">Mục tiêu ${fmt(W.T.kcal,0)} kcal và ${fmt(W.T.p,0)}g đạm mỗi ngày.</div>${tips.slice(0,2).map(t=>`<div class="tip small">${t}</div>`).join('')}`:''}
+ <div><b class="small">Thực đơn học từ nhật ký</b>${S.learn===false?`<div class="small muted">Đang tắt. Thực đơn dùng mặc định.</div>`:H.on?`<div class="small muted">Đang học từ ${H.n} ngày ghi trong 4 tuần gần nhất.</div><ul class="small" style="margin:6px 0 0 18px;padding:0">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<div class="small muted">Cần thêm ${H.need} ngày ghi nhật ký nữa để thực đơn tự điều chỉnh. Cách nhanh: bấm "Chép thực đơn này vào nhật ký" rồi sửa theo những gì bạn thật sự ăn.</div>`}</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap"><button class="ghost sm" data-act="learnTog">${S.learn===false?'Bật học thói quen':'Tắt học thói quen'}</button>${S.learn!==false&&(Object.keys(S.rej||{}).length||Object.keys(S.planned||{}).length)?`<button class="ghost sm" data-act="learnReset">Xoá dữ liệu đã học</button>`:''}</div>
+ </div></details>`}
 function vPlan(){
  const M=menu(selMealDay),T=M.T,tot=M.tot,wk=weekKey();
- return `${exclCard()}${wmodeCard()}${dayStrip(selMealDay,'selMeal','date')}
+ return `${habitCard()}${exclCard()}${wmodeCard()}${dayStrip(selMealDay,'selMeal','date')}
  <div class="card"><div class="row between"><h2>${DAYL[selMealDay]} · ${M.train?'ngày tập':'ngày nghỉ'}</h2><span><span class="num" style="font-size:20px">${fmt(tot.k,0)}</span><span class="muted small"> / ${fmt(T.kcal,0)} kcal</span></span></div>
   ${macroBlock(T,tot)}
   <div class="small muted">${esc(WHO[M.who]?WHO[M.who].n:'')}${M.train&&M.tt?` · tập ${esc(TT[M.tt].n.toLowerCase())}`:''}. ${M.train?'Bữa trước tập nhiều tinh bột, ít béo. Bữa sau tập nhiều đạm và tinh bột.':'Ngày nghỉ chia đều các bữa.'} <a href="#profile">Đổi trong Hồ sơ</a></div>
+  ${M.H&&M.H.on&&(M.skipped.length||M.carbCap||M.H.like.size||M.H.avoid.size)?`<div class="small" style="color:var(--good)">Đã điều chỉnh theo thói quen ăn của bạn${M.skipped.length?`: bỏ ${M.skipped.join(', ')}, calo dồn sang bữa khác`:''}${M.carbCap?`${M.skipped.length?';':':'} phần cơm theo lượng bạn quen ăn`:''}.</div>`:''}
   ${M.missing?`<div class="banner warn small">Danh sách loại trừ đang chặn hết món cho một bữa. Hãy bớt mục trong "Món không ăn được".</div>`:''}
   <button data-act="copyPlan" data-i="${selMealDay}">Chép thực đơn này vào nhật ký</button></div>
  ${dayCtl(selMealDay,'meal')}
- <div class="card" style="gap:0">${M.meals.map(m=>{if(m.marker)return `<div class="meal trainmark"><b>🏋 ${esc(m.name)}</b>${m.time?`<span class="small muted">${m.time}</span>`:''}</div>`;const mk=m.items.reduce((a,i)=>a+i.k,0);return `<div class="meal"><div class="hd"><b>${m.time?`<span class="mtime">${m.time}</span> `:''}${m.name}${m.dish?`: ${esc(m.dish)}`:''} <span class="muted small" style="font-weight:500">· ${fmt(mk,0)} kcal</span></b>${m.k==='b'?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-b-main">Đổi món</button>`:m.items.some(i=>i.role==='eu')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-eu">Đổi món</button>`:''}</div>
-  ${m.note?`<div class="small muted mnote">${esc(m.note)}</div>`:''}${m.items.map(i=>itemRow(i,(m.k!=='b'&&!i.fixed&&i.role!=='none'&&i.role!=='nut')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-${i.role}" aria-label="Đổi ${esc(i.n)}">Đổi</button>`:'')).join('')||'<div class="muted small">Không có món phù hợp.</div>'}</div>`}).join('')}</div>
+ <div class="card" style="gap:0">${M.meals.map(m=>{if(m.marker)return `<div class="meal trainmark"><b>🏋 ${esc(m.name)}</b>${m.time?`<span class="small muted">${m.time}</span>`:''}</div>`;const mk=m.items.reduce((a,i)=>a+i.k,0);return `<div class="meal"><div class="hd"><b>${m.time?`<span class="mtime">${m.time}</span> `:''}${m.name}${m.dish?`: ${esc(m.dish)}`:''} <span class="muted small" style="font-weight:500">· ${fmt(mk,0)} kcal</span></b>${m.k==='b'?`<button class="ghost sm" data-act="reroll" data-n="${esc(m.dish||'')}" data-k="${wk}-${selMealDay}-b-main">Đổi món</button>`:m.items.some(i=>i.role==='eu')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-eu">Đổi món</button>`:''}</div>
+  ${m.note?`<div class="small muted mnote">${esc(m.note)}</div>`:''}${m.items.map(i=>itemRow(i,(m.k!=='b'&&!i.fixed&&i.role!=='none'&&i.role!=='nut')?`<button class="ghost sm" data-act="reroll" data-n="${esc(i.n)}" data-k="${wk}-${selMealDay}-${m.k}-${i.role}" aria-label="Đổi ${esc(i.n)}">Đổi</button>`:'')).join('')||'<div class="muted small">Không có món phù hợp.</div>'}</div>`}).join('')}</div>
  <div class="card"><h2>Ghi chú</h2><ul class="list-plain small"><li>Số liệu món ăn lấy từ bảng tính calo của bạn. Trong bảng, ức gà, thăn bò, thăn heo và cơm là số liệu đã nấu chín; bò nạc, đùi gà, cá hồi, tôm, thịt heo mông là số liệu còn sống. App tự quy đổi.</li><li>1 chén cơm ≈ 150g.</li><li>Mỗi bữa chính đã tính 7g dầu ăn cho cả bữa (áp chảo, xào). Luộc, hấp hoặc nướng thì bớt dầu, calo sẽ thấp hơn một chút.</li><li>Whey tối đa 1 muỗng mỗi bữa, trứng tối đa 2 quả mỗi ngày. Phần đạm còn lại lấy từ thịt, cá.</li><li>Bấm "Đổi" để thay riêng một món, app tự tính lại gram cho khớp calo.</li></ul></div>`;
 }
 function vDiary(){
@@ -1222,6 +1269,8 @@ document.addEventListener('click',e=>{
  case 'wkTT':{const d=+b.dataset.i,w=wkEdit();if(b.dataset.v===S.profile.tt)delete w.tt[d];else w.tt[d]=b.dataset.v;save();break}
  case 'wkReset':{S.wk=S.wk||{};delete S.wk[weekKey()];save();toast('Đã về lịch mặc định');break}
  case 'crange':chartRange=+b.dataset.v;break;
+ case 'learnTog':S.learn=S.learn===false;save();toast(S.learn===false?'Đã tắt học thói quen':'Đã bật học thói quen');break;
+ case 'learnReset':S.rej={};S.planned={};save();toast('Đã xoá dữ liệu đã học. Nhật ký vẫn giữ nguyên.');break;
  case 'coolAll':runQueue(strQueue(b.dataset.v.split(',')));return;
  case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
@@ -1229,8 +1278,8 @@ document.addEventListener('click',e=>{
  case 'swapOpen':swapOpen=b.dataset.k;break;
  case 'swapClose':swapOpen=null;break;
  case 'swap':{const ci=cycleInfo();S.swaps[ci.no]=S.swaps[ci.no]||{};S.swaps[ci.no][b.dataset.k]=b.dataset.v;swapOpen=null;save();toast('Đã đổi bài, giữ tới hết chu kỳ');break}
- case 'reroll':{const k=b.dataset.k;S.reroll[k]=(S.reroll[k]||0)+1;save();break}
- case 'copyPlan':{const i=+b.dataset.i,M=menu(i),d=iso(dayDate(i));S.diary[d]=(S.diary[d]||[]).concat(M.meals.flatMap(m=>m.items.filter(x=>FMAP[x.n]).map(x=>({s:m.ds==null?3:m.ds,n:x.n,qty:x.qty}))));save();mealView='diary';diaryDay=i;toast('Đã chép vào nhật ký. Sửa lại theo những gì bạn thật sự ăn.');break}
+ case 'reroll':{const k=b.dataset.k;S.reroll[k]=(S.reroll[k]||0)+1;if(b.dataset.n){S.rej=S.rej||{};S.rej[b.dataset.n]=Math.min(9,(S.rej[b.dataset.n]||0)+1)}save();break}
+ case 'copyPlan':{const i=+b.dataset.i,M=menu(i),d=iso(dayDate(i));S.planned=S.planned||{};S.planned[d]=[...new Set(M.meals.flatMap(m=>m.items.filter(x=>FMAP[x.n]&&x.role!=='oil').map(x=>x.n)))];S.diary[d]=(S.diary[d]||[]).concat(M.meals.flatMap(m=>m.items.filter(x=>FMAP[x.n]).map(x=>({s:m.ds==null?3:m.ds,n:x.n,qty:x.qty}))));save();mealView='diary';diaryDay=i;toast('Đã chép vào nhật ký. Sửa lại theo những gì bạn thật sự ăn.');break}
  case 'ddel':{const L=S.diary[b.dataset.d];if(L){L.splice(+b.dataset.i,1);save()}break}
  case 'fdel':S.customFoods=S.customFoods.filter(f=>f[0]!==b.dataset.v);buildFoods();save();break;
  case 'qex':{const v=b.dataset.v;const i=S.exclude.findIndex(x=>x.toLowerCase()===v.toLowerCase());if(i>=0)S.exclude.splice(i,1);else S.exclude.push(v);save();break}
