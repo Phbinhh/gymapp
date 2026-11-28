@@ -117,6 +117,7 @@ details.more{display:flex;flex-direction:column;gap:8px}details.more>summary{cur
 .meal.trainmark{display:flex;justify-content:space-between;align-items:center;background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:6px 0}.mtime{font-family:var(--f-num);color:var(--accent);font-weight:700}.mnote{margin:2px 0 6px}
 .cbx{position:relative}.cbx-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:320px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:4px 0;-webkit-overflow-scrolling:touch}.cbx-h{position:sticky;top:-4px;background:var(--bg);font-size:12px;font-weight:600;color:var(--muted);padding:6px 12px;text-transform:uppercase;letter-spacing:.03em}.cbx-h span{font-weight:500;opacity:.7}.cbx-o{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;background:none;padding:10px 12px;min-height:44px;text-align:left;font-weight:500;color:var(--ink)}.cbx-o small{color:var(--muted);font-weight:400;white-space:nowrap}.cbx-o:active,.cbx-o:hover{background:var(--accent-soft)}.cbx-empty{padding:12px}
 .item .how{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
+.dayctl{gap:10px}
 .tip{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}
 .yt{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 .demo{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
@@ -541,7 +542,7 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 
 /* ===================== STATE ===================== */
 const KEY='gymplan.v1';
-const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},customFoods:[],updatedAt:0};
+const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},customFoods:[],updatedAt:0};
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function merge(x){const st=Object.assign(clone(DEFAULT),x||{});st.profile=Object.assign(clone(DEFAULT.profile),(x&&x.profile)||{});if(x&&x.v!==2){st.v=2;st.onboarded=!st.sample}if(!st.planStart)st.planStart=weekKey();return st}
 let S=merge(null);
@@ -612,7 +613,21 @@ function addWeight(dStr,kg){S.weights=S.weights.filter(x=>x.d!==dStr);S.weights.
 /* ===================== WORKOUT ENGINE ===================== */
 function cycleLen(){return S.cycleWeeks||(S.profile.exp==='adv'?3:4)}
 function cycleInfo(){const w=Math.max(0,Math.floor(daysBetween(parseIso(S.planStart),monday(today()))/7));const L=cycleLen();return {no:Math.floor(w/L),week:w%L+1,len:L}}
-function planMap(){const days=[...S.days].sort((a,b)=>a-b);const tpl=SPLITS[days.length]||[];const m={};days.forEach((d,i)=>m[d]=tpl[i]);return m}
+function wkO(){S.wk=S.wk||{};return S.wk[weekKey()]||null}
+function weekDays(){const o=wkO();return [...((o&&o.days)||S.days)].sort((a,b)=>a-b)}
+function planMap(){const days=weekDays();const tpl=SPLITS[S.days.length]||SPLITS[days.length]||[];const m={};if(!tpl.length)return m;days.forEach((d,i)=>m[d]=tpl[i%tpl.length]);return m}
+function ttFor(day){const o=wkO();return (o&&o.tt&&o.tt[day])||S.profile.tt||'chieu'}
+function wkEdit(){S.wk=S.wk||{};const k=weekKey();if(!S.wk[k])S.wk[k]={days:[...S.days],tt:{}};if(!S.wk[k].days)S.wk[k].days=[...S.days];S.wk[k].tt=S.wk[k].tt||{};
+ Object.keys(S.wk).forEach(x=>{if(x<k)delete S.wk[x]});return S.wk[k]}
+function dayCtl(day,ctx){const pm=planMap(),train=pm[day]!==undefined,o=wkO(),tt=ttFor(day),rest=[0,1,2,3,4,5,6].filter(i=>pm[i]===undefined&&i!==day);
+ const changed=o&&(JSON.stringify([...(o.days||S.days)].sort())!==JSON.stringify([...S.days].sort())||Object.keys(o.tt||{}).length);
+ const TS={sang:'Sáng',trua:'Trưa',chieu:'Chiều',toi:'Tối'},pk='dayctl-'+ctx;
+ return `<details class="card dayctl" data-panel="${pk}" ${openPanels.has(pk)?'open':''}><summary class="plain row between"><span><h2 style="display:inline">${DAYL[day]} tuần này</h2><br><span class="small">${train?`Tập buổi ${TS[tt].toLowerCase()}`:'Nghỉ'}${changed?' · đã đổi so với lịch mặc định':''}</span></span><span class="muted">Đổi</span></summary>
+ <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+ <div class="seg"><button class="${train?'on':''}" data-act="wkTrain" data-i="${day}" data-v="1">Tập</button><button class="${!train?'on':''}" data-act="wkTrain" data-i="${day}" data-v="0">Nghỉ</button></div>
+ ${train?`<div class="small muted">Giờ tập ngày này${ctx==='meal'?' (thực đơn tự xếp bữa trước và sau tập)':''}</div><div class="seg">${Object.entries(TT).map(([k,t])=>`<button class="${tt===k?'on':''}" data-act="wkTT" data-i="${day}" data-v="${k}">${TS[k]}</button>`).join('')}</div>
+ ${ctx!=='meal'&&rest.length?`<div class="small muted">Hoặc dời buổi này sang</div><div class="chips">${rest.map(i=>`<button class="chip" data-act="wkMove" data-i="${day}" data-v="${i}">${DAYL[i]}</button>`).join('')}</div>`:''}`:''}
+ ${train&&S.days.length<=3&&(pm[day-1]!==undefined||pm[day+1]!==undefined)?'<div class="banner warn small">Tập toàn thân 2 ngày liền nhau: cơ chưa kịp nghỉ 48 giờ. Nếu được, hãy để 1 ngày nghỉ ở giữa.</div>':''}<div class="small muted">Chỉ áp dụng cho tuần này. Lịch mặc định sửa ở "Tuỳ chỉnh lịch".</div>${changed?`<button class="sm" data-act="wkReset">Về lịch mặc định tuần này</button>`:''}</div></details>`}
 const REST={c:{giam_can:90,recomp:120,tang_co:150},i:{giam_can:60,recomp:70,tang_co:80},core:{giam_can:45,recomp:50,tang_co:50}};
 function restTxt(sec){return sec<120?sec+' giây':fmt(sec/60,1)+' phút'}
 function repsFor(e){const g=S.profile.goal;if(e.t==='core')return e.reps;return e.t==='c'?{giam_can:'8–12',recomp:'6–10',tang_co:'6–10'}[g]:{giam_can:'12–15',recomp:'10–15',tang_co:'8–12'}[g]}
@@ -719,7 +734,7 @@ const HOW={'Ức Gà':'Áp chảo hoặc nướng, ướp tỏi tiêu','Đùi G�
  'Salad rau trộn dầu giấm':'Trộn sống với dầu ô liu và giấm','Rau củ nướng':'Nướng 200°C 15–20 phút với ít dầu','Rau sống':'Ăn sống'};
 function howTo(n,role){if(HOW[n])return HOW[n];if(role==='veg')return /Nấm|Măng tây|Đậu bắp|Cải Bắp|Giá/.test(n)?'Xào tỏi ít dầu hoặc luộc':'Luộc hoặc xào tỏi ít dầu';return ''}
 const CHEAP=['Đùi Gà Không Da','Đậu phụ','Thăn Heo (chín)','Ức Gà','Cá ngừ','Thịt sốt cà chua','Gà bọc xả'];
-function mealSlots(train){const p=S.profile,who=WHO[p.who]?p.who:'vp',tt=TT[p.tt]?p.tt:'chieu',ca=who==='ca';
+function mealSlots(train,day){const p=S.profile,who=WHO[p.who]?p.who:'vp',t0=day==null?p.tt:ttFor(day),tt=TT[t0]?t0:'chieu',ca=who==='ca';
  const lunchNote=who==='vp'?'Cơm hộp mang đi hoặc mua ngoài: 1 phần cơm, 1 món thịt hoặc cá nạc, nhiều rau. Bớt nước sốt và đồ chiên.':who==='sv'?'Món rẻ, dễ nấu: nấu 1 lần cho 2 bữa để tiết kiệm thời gian.':'';
  const S0=[{k:'b',type:'b',name:ca?'Bữa 1 (ngay sau khi dậy)':'Bữa sáng',time:who==='ld'?'6:00':'7:00',share:who==='ld'?0.22:0.25,ds:0}];
  if(who==='ld')S0.push({k:'s1',type:'snack',name:'Bữa phụ giữa buổi',time:'9:00',share:0.12,ds:1,carb:1});
@@ -742,7 +757,7 @@ function menu(day){
  if(S.profile.who==='sv'){const c=L.prot.filter(x=>CHEAP.includes(x));if(c.length>=3)L.prot=c}
  const rk=(m,role)=>wk+'-'+day+'-'+m+'-'+role, seed=(m,role)=>rk(m,role)+':'+(S.reroll[rk(m,role)]||0);
  const euLvl=S.profile.eu==null?1:+S.profile.eu,eh=hash(wk+'eu'),euMeal=euLvl===0?'':euLvl===2?['l','d','d','l','d','l','d'][(day+eh)%7]:({1:'d',3:'l',5:'d'})[(day+eh)%7]||'';
- const plan=mealSlots(train);const meals=[];let missing=false,fj=0;const usedFruit=new Set();
+ const plan=mealSlots(train,day);const meals=[];let missing=false,fj=0;const usedFruit=new Set();
  const mk=(name,role,qty,m,extra)=>{const f=FMAP[name];const v=portion(f,qty);return Object.assign({n:name,qty,role,mk:m,amt:qtyTxt(f,qty),how:(role==='prot'||role==='carb'||role==='veg')?howTo(name,role):''},v,extra||{})};
  const nextFruit=m=>{const role='fruit';let bump=S.reroll[rk(m,role)]||0,fr=null;for(let t=0;t<L.fruit.length;t++){fr=fruitFor(day,fj,L.fruit,bump+t);if(!usedFruit.has(fr))break}fj++;if(fr)usedFruit.add(fr);return fr};
  const base=sl=>({k:sl.k,name:sl.name,time:sl.time,note:sl.note,ds:sl.ds,pre:sl.pre,post:sl.post,items:[]});
@@ -762,10 +777,10 @@ function menu(day){
    if(!pf){missing=true;continue}
    const P=FMAP[pf],C=cf?FMAP[cf]:null,V=vf?FMAP[vf]:null,O=FMAP['Dầu ăn / dầu ô liu (nấu)'];
    let fr=null,frq=0,frv={k:0,p:0,c:0,f:0};if(sl.fruit){fr=nextFruit(sl.k);if(fr){const F=FMAP[fr];frq=F.u==='g'?(F.g>=120?F.g:150):1;frv=portion(F,frq)}}
-   const vq=V?200:0,vv=V?portion(V,vq):{k:0,p:0,c:0,f:0},ov=portion(O,7);
+   const fatty=P.f/P.g>0.08,oilG=fatty?0:7,pmax=fatty?150:250;const vq=V?200:0,vv=V?portion(V,vq):{k:0,p:0,c:0,f:0},ov=portion(O,oilG);
    let gc=C?150:0,gp=0;
-   for(let it=0;it<3;it++){const cp=C?portion(C,gc).p:0;gp=clamp(r10((Pm-vv.p-cp-frv.p)/(P.p/P.g)),80,250);const left=Km-portion(P,gp).k-vv.k-ov.k-frv.k;gc=C?clamp(r10(left/(C.k/C.g)),0,450):0}
-   M.items.push(mk(pf,'prot',gp,sl.k));if(C&&gc>=40)M.items.push(mk(cf,'carb',gc,sl.k));if(V)M.items.push(mk(vf,'veg',vq,sl.k));M.items.push(mk(O.n,'oil',7,sl.k,{fixed:1}));
+   for(let it=0;it<3;it++){const cp=C?portion(C,gc).p:0;gp=clamp(r10((Pm-vv.p-cp-frv.p)/(P.p/P.g)),80,pmax);const left=Km-portion(P,gp).k-vv.k-ov.k-frv.k;gc=C?clamp(r10(left/(C.k/C.g)),0,450):0}
+   M.items.push(mk(pf,'prot',gp,sl.k));if(C&&gc>=40)M.items.push(mk(cf,'carb',gc,sl.k));if(V)M.items.push(mk(vf,'veg',vq,sl.k));if(oilG)M.items.push(mk(O.n,'oil',oilG,sl.k,{fixed:1}));
    if(fr)M.items.push(mk(fr,'fruit',frq,sl.k,{dessert:1}));
    if(sl.k==='l')lunchP=pf}
   else if(sl.type==='snack'&&!sl.fill){
@@ -780,12 +795,12 @@ function menu(day){
  // fill snack: everything that is left for the day
  const tot=()=>meals.reduce((a,m)=>{m.items.forEach(i=>{a.k+=i.k;a.p+=i.p;a.c+=i.c;a.f+=i.f});return a},{k:0,p:0,c:0,f:0});
  {const sl=plan.slots.find(x=>x.fill),sn=meals.find(m=>m.k===sl.k);const t=tot();const remK=T.kcal-t.k,remP=T.p-t.p,remF=T.f-t.f;
-  const df=pick(sl.pre?L.dairy.filter(n=>n==='whey'||FMAP[n].f/(FMAP[n].k||1)<0.07):L.dairy,seed('s','dairy'))||pick(L.dairy,seed('s','dairy')),fr=nextFruit('s');let used=0;
+  const df=pick(sl.pre||remF<8?L.dairy.filter(n=>n==='whey'||FMAP[n].f/(FMAP[n].k||1)<0.07):L.dairy.filter(n=>remF>=20||n==='whey'||FMAP[n].f/(FMAP[n].k||1)<0.07),seed('s','dairy'))||pick(L.dairy,seed('s','dairy')),fr=nextFruit('s');let used=0;
   if(df&&remP>5){const D=FMAP[df];let q=D.u==='g'?clamp(r10(remP/(D.p/D.g)),100,400):clamp(Math.round(remP/D.p*2)/2,0.5,df==='whey'?WHEYMAX:2);sn.items.push(mk(df,'dairy',q,'s'));used+=portion(D,q).k}
-  let fatK=0;if(!sl.pre&&remF>12&&L.nut.length){const N=FMAP[L.nut[0]];const q=clamp(r10(Math.min(remF,25)/(N.f/N.g)),10,40);sn.items.push(mk(N.n,'nut',q,'s'));fatK=portion(N,q).k}
+  let fatK=0;const remF2=T.f-tot().f;if(!sl.pre&&remF2>12&&L.nut.length){const N=FMAP[L.nut[0]];const q=clamp(r10(Math.min(remF2,25)/(N.f/N.g)),10,40);sn.items.push(mk(N.n,'nut',q,'s'));fatK=portion(N,q).k}
   if(fr){const F=FMAP[fr];const left=remK-used-fatK;if(left>40){const q=clamp(r10(left/(F.k/F.g)),80,300);sn.items.push(mk(fr,'fruit',q,'s'))}}
   {const def=T.p-tot().p;const tu=['whey'].filter(n=>ok(n)&&!sn.items.some(i=>i.n===n))[0];if(def>25&&tu){const F=FMAP[tu];const q=clamp(Math.round(def/F.p*2)/2,0.5,WHEYMAX);const add=mk(tu,'topup',q,'s');sn.items.push(add);const fi=sn.items.find(i=>i.role==='fruit');if(fi){const FF=FMAP[fi.n];const nq=r10(fi.qty-add.k/(FF.k/FF.g));if(nq<60)sn.items.splice(sn.items.indexOf(fi),1);else Object.assign(fi,mk(fi.n,'fruit',nq,'s'))}}}
-  {let def=T.p-tot().p;if(def>4){const mains=meals.filter(m=>m.items.some(i=>i.role==='prot'));for(const m of mains){if(def<=4)break;const pi=m.items.find(i=>i.role==='prot'),P=FMAP[pi.n];const add=Math.min(r10(def/mains.length/(P.p/P.g))+10,250-pi.qty);if(add<10)continue;const nq=pi.qty+add,oldK=pi.k,oldP=pi.p;Object.assign(pi,mk(pi.n,'prot',nq,m.k));def-=pi.p-oldP;const ci=m.items.find(i=>i.role==='carb');if(ci){const C=FMAP[ci.n];const cq=Math.max(60,r10(ci.qty-(pi.k-oldK)/(C.k/C.g)));Object.assign(ci,mk(ci.n,'carb',cq,m.k))}}}}
+  {let def=T.p-tot().p;if(def>4){const mains=meals.filter(m=>m.items.some(i=>i.role==='prot'));for(const m of mains){if(def<=4)break;const pi=m.items.find(i=>i.role==='prot'),P=FMAP[pi.n];const add=Math.min(r10(def/mains.length/(P.p/P.g))+10,(P.f/P.g>0.08?150:250)-pi.qty);if(add<10)continue;const nq=pi.qty+add,oldK=pi.k,oldP=pi.p;Object.assign(pi,mk(pi.n,'prot',nq,m.k));def-=pi.p-oldP;const ci=m.items.find(i=>i.role==='carb');if(ci){const C=FMAP[ci.n];const cq=Math.max(60,r10(ci.qty-(pi.k-oldK)/(C.k/C.g)));Object.assign(ci,mk(ci.n,'carb',cq,m.k))}}}}
   {const def=T.p-tot().p,y=['Sữa chua hy lạp','Phô mai cottage','Sữa chua Vinamilk không đường'].find(n=>ok(n)&&!sn.items.some(i=>i.n===n));if(def>8&&y){const F=FMAP[y];sn.items.push(mk(y,'dairy',clamp(r10(def/(F.p/F.g)),100,300),'s',{fixed:1}))}}
   for(const cb of ['Khoai lang (chín)','Yến mạch','Bánh mì nguyên cám'].filter(ok)){const left=T.kcal-tot().k;if(left<=150)break;const F=FMAP[cb];const q=clamp(r10(left/(F.k/F.g)),40,cb==='Khoai lang (chín)'?350:80);sn.items.push(mk(cb,'carb',q,'s',{fixed:1}))}
   if(!sn.items.length)sn.items.push({n:'Không cần thêm',amt:'Đã đủ calo hôm nay',k:0,p:0,c:0,f:0,role:'none'})}
@@ -878,7 +893,7 @@ function vWorkout(){
   ${reviewCard(s,date)}
   <div class="card"><h2>Kết thúc buổi</h2><div>${esc(s.cardio)}</div></div>
   ${coolCard(s)}`}
- return `${scheduleCard()}<div class="banner info small"><b>Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}</b>${ci.week===ci.len?'Tuần cuối chu kỳ: cố phá kỷ lục cũ. Tuần sau app tự đổi sang biến thể mới cho từng nhóm cơ.':`Giữ nguyên bài tập thêm ${ci.len-ci.week} tuần để tăng tạ đều, sau đó app tự đổi bài.`}</div>${dayStrip(selDay,'selDay','train')}${body}`;
+ return `${scheduleCard()}<div class="banner info small"><b>Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}</b>${ci.week===ci.len?'Tuần cuối chu kỳ: cố phá kỷ lục cũ. Tuần sau app tự đổi sang biến thể mới cho từng nhóm cơ.':`Giữ nguyên bài tập thêm ${ci.len-ci.week} tuần để tăng tạ đều, sau đó app tự đổi bài.`}</div>${dayStrip(selDay,'selDay','train')}${dayCtl(selDay,'train')}${body}`;
 }
 function coolCard(s){const C=stretches(s);
  return `<div class="card"><div class="row between"><h2>Giãn cơ sau tập</h2><span class="small muted">≈ ${C.min} phút</span></div>
@@ -988,6 +1003,7 @@ function vPlan(){
   <div class="small muted">${esc(WHO[M.who]?WHO[M.who].n:'')}${M.train&&M.tt?` · tập ${esc(TT[M.tt].n.toLowerCase())}`:''}. ${M.train?'Bữa trước tập nhiều tinh bột, ít béo. Bữa sau tập nhiều đạm và tinh bột.':'Ngày nghỉ chia đều các bữa.'} <a href="#profile">Đổi trong Hồ sơ</a></div>
   ${M.missing?`<div class="banner warn small">Danh sách loại trừ đang chặn hết món cho một bữa. Hãy bớt mục trong "Món không ăn được".</div>`:''}
   <button data-act="copyPlan" data-i="${selMealDay}">Chép thực đơn này vào nhật ký</button></div>
+ ${dayCtl(selMealDay,'meal')}
  <div class="card" style="gap:0">${M.meals.map(m=>{if(m.marker)return `<div class="meal trainmark"><b>🏋 ${esc(m.name)}</b>${m.time?`<span class="small muted">${m.time}</span>`:''}</div>`;const mk=m.items.reduce((a,i)=>a+i.k,0);return `<div class="meal"><div class="hd"><b>${m.time?`<span class="mtime">${m.time}</span> `:''}${m.name}${m.dish?`: ${esc(m.dish)}`:''} <span class="muted small" style="font-weight:500">· ${fmt(mk,0)} kcal</span></b>${m.k==='b'?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-b-main">Đổi món</button>`:m.items.some(i=>i.role==='eu')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-eu">Đổi món</button>`:''}</div>
   ${m.note?`<div class="small muted mnote">${esc(m.note)}</div>`:''}${m.items.map(i=>itemRow(i,(m.k!=='b'&&!i.fixed&&i.role!=='none'&&i.role!=='nut')?`<button class="ghost sm" data-act="reroll" data-k="${wk}-${selMealDay}-${m.k}-${i.role}" aria-label="Đổi ${esc(i.n)}">Đổi</button>`:'')).join('')||'<div class="muted small">Không có món phù hợp.</div>'}</div>`}).join('')}</div>
  <div class="card"><h2>Ghi chú</h2><ul class="list-plain small"><li>Số liệu món ăn lấy từ bảng tính calo của bạn. Trong bảng, ức gà, thăn bò, thăn heo và cơm là số liệu đã nấu chín; bò nạc, đùi gà, cá hồi, tôm, thịt heo mông là số liệu còn sống. App tự quy đổi.</li><li>1 chén cơm ≈ 150g.</li><li>Mỗi bữa chính đã tính 7g dầu ăn cho cả bữa (áp chảo, xào). Luộc, hấp hoặc nướng thì bớt dầu, calo sẽ thấp hơn một chút.</li><li>Whey tối đa 1 muỗng mỗi bữa, trứng tối đa 2 quả mỗi ngày. Phần đạm còn lại lấy từ thịt, cá.</li><li>Bấm "Đổi" để thay riêng một món, app tự tính lại gram cho khớp calo.</li></ul></div>`;
@@ -1129,7 +1145,7 @@ document.addEventListener('click',e=>{
  case 'selMeal':selMealDay=+b.dataset.i;break;
  case 'selDiary':diaryDay=+b.dataset.i;break;
  case 'mv':mealView=b.dataset.v;break;
- case 'toggleDay':{const i=+b.dataset.i;if(S.days.includes(i))S.days=S.days.filter(x=>x!==i);else{if(S.days.length>=6){toast('Tối đa 6 buổi mỗi tuần, nên nghỉ ít nhất 1 ngày');return}S.days.push(i)}save();break}
+ case 'toggleDay':{const i=+b.dataset.i;if(S.wk&&S.wk[weekKey()])delete S.wk[weekKey()].days;if(S.days.includes(i))S.days=S.days.filter(x=>x!==i);else{if(S.days.length>=6){toast('Tối đa 6 buổi mỗi tuần, nên nghỉ ít nhất 1 ngày');return}S.days.push(i)}save();break}
  case 'dur':S.dur=+b.dataset.v;save();break;
  case 'cyc':S.cycleWeeks=+b.dataset.v;save();break;
  case 'restartCycle':S.planStart=weekKey();S.swaps={};save();toast('Đã bắt đầu chu kỳ mới từ tuần này');break;
@@ -1138,6 +1154,10 @@ document.addEventListener('click',e=>{
   if(!x.done){if(!x.kg&&kgI.placeholder&&kgI.placeholder!=='kg')x.kg=kgI.placeholder.replace(',','.');if(!x.reps)x.reps=rI.placeholder;x.done=1;x.t=Date.now();const rest=+b.dataset.rest;if(rest>0)startTimer(rest,'Nghỉ giữa hiệp');else toast('Siêu hiệp: làm ngay bài tiếp theo')}else x.done=0;save();
   kgI.value=x.kg;rI.value=x.reps;b.classList.toggle('on',!!x.done);b.textContent=x.done?'✓':'';const det=b.closest('details.ex');const all=L.sets.every(z=>z.done);det.classList.toggle('done',all);const ix=det.querySelector('.idx');if(all)ix.textContent='✓';else{ix.textContent=[...document.querySelectorAll('details.ex')].indexOf(det)+1}refreshReview();return}
  case 'sx':{S.sess=S.sess||{};const m=S.sess[b.dataset.d]=S.sess[b.dataset.d]||{};const f=b.dataset.f;let v=b.dataset.v;if(f==='rpe')v=+v;m[f]=m[f]===v?undefined:v;save();const op=document.querySelector('#review details.more')?.open;refreshReview();if(op)document.querySelector('#review details.more').open=true;return}
+ case 'wkTrain':{const d=+b.dataset.i,w=wkEdit();const on=b.dataset.v==='1';w.days=w.days.filter(x=>x!==d);if(on)w.days.push(d);if(w.days.length<1){w.days.push(d);toast('Cần ít nhất 1 buổi trong tuần');}save();toast(on?`${DAYL[d]} tuần này: tập`:`${DAYL[d]} tuần này: nghỉ`);break}
+ case 'wkMove':{const d=+b.dataset.i,t=+b.dataset.v,w=wkEdit();w.days=w.days.filter(x=>x!==d).concat(t);if(w.tt[d]){w.tt[t]=w.tt[d];delete w.tt[d]}save();selDay=t;toast(`Đã dời buổi sang ${DAYL[t].toLowerCase()}`);break}
+ case 'wkTT':{const d=+b.dataset.i,w=wkEdit();if(b.dataset.v===S.profile.tt)delete w.tt[d];else w.tt[d]=b.dataset.v;save();break}
+ case 'wkReset':{S.wk=S.wk||{};delete S.wk[weekKey()];save();toast('Đã về lịch mặc định');break}
  case 'coolAll':runQueue(strQueue(b.dataset.v.split(',')));return;
  case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
