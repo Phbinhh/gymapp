@@ -772,7 +772,7 @@ function habits(){const key=(S.updatedAt||0)+'|'+today()+'|'+(S.learn!==false);i
  _hk=key;_hc=H;return H}
 function habitOpts(opts,H){if(!H.on)return opts;const bad=b=>H.avoid.has(b.n)||b.it.some(x=>H.avoid.has(x[0]));let o=opts.filter(b=>!bad(b));if(o.length<2)o=opts;return o.concat(o.filter(b=>b.it.some(x=>H.like.has(x[0]))))}
 const FIXB=[['Bánh mì 2 trứng',220],['Sữa tươi (Dalat Milk) không đường',180]];
-function fixOn(train){const m=S.profile.fixB||'train';return m==='all'||(m==='train'&&train)}
+function fixOn(train,tt){const m=S.profile.fixB||'train';return m==='all'||(m==='train'&&train&&tt==='sang')}
 function fixItems(){return (S.profile.fixItems||FIXB).filter(x=>FMAP[x[0]])}
 function fruitFor(day,j,list,bump){if(!list.length)return null;const wk=hash(weekKey())%list.length;return list[(wk+day*3+j*7+(bump||0))%list.length]}
 function menu(day){
@@ -784,7 +784,7 @@ function menu(day){
  const rk=(m,role)=>wk+'-'+day+'-'+m+'-'+role, seed=(m,role)=>rk(m,role)+':'+(S.reroll[rk(m,role)]||0);
  const euLvl=S.profile.eu==null?1:+S.profile.eu,eh=hash(wk+'eu'),euMeal=euLvl===0?'':euLvl===2?['l','d','d','l','d','l','d'][(day+eh)%7]:({1:'d',3:'l',5:'d'})[(day+eh)%7]||'';
  const plan=mealSlots(train,day);
- const FX=fixOn(train)?fixItems():[];
+ const FX=fixOn(train,plan.tt)?fixItems():[];
  if(FX.length){const B=plan.slots.find(x=>x.type==='b');if(B){const fk=FX.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0),diff=B.share-fk/T.kcal;B.share=fk/T.kcal;B.fixed=1;
   const mains=plan.slots.filter(x=>x.type==='main'),ms=mains.reduce((a,x)=>a+x.share,0);if(ms)mains.forEach(x=>{x.pshare=x.share;x.share+=diff*x.share/ms})}}
  if(H.on&&H.skip.size){const drop=plan.slots.filter(x=>H.skip.has(x.ds)&&!x.pre&&!x.post&&!x.fixed);let add=0;
@@ -1198,8 +1198,8 @@ function profileFields(p){return `<div class="seg" role="radiogroup" aria-label=
   <label class="chk"><input type="checkbox" id="pret" ${p.ret?'checked':''}><span>Mới tập lại sau thời gian nghỉ dài (từ 2 tháng trở lên)<small class="muted">3 tuần đầu tạ gợi ý bắt đầu ở 65% rồi tăng dần lên 80% và 90%.</small></span></label>`}
 function goalFields(p){return `<div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button type="button" class="goal ${p.goal===k?'on':''}" data-act="goal" data-v="${k}">${g.n}<span>${g.d}</span></button>`).join('')}</div>`}
 function fixCard(){const m=S.profile.fixB||'train',FX=fixItems(),k=FX.reduce((a,[n,q])=>a+portion(FMAP[n],q).k,0),pr=FX.reduce((a,[n,q])=>a+portion(FMAP[n],q).p,0);
- return `<div class="card"><h2>Bữa sáng cố định</h2><div class="small muted">Thay bữa sáng trong thực đơn. Nếu tập buổi sáng thì đây là bữa sau tập. Các bữa còn lại tự bù cho đủ calo và đạm.</div>
- <div class="seg"><button class="${m==='train'?'on':''}" data-act="fixB" data-v="train">Ngày tập</button><button class="${m==='all'?'on':''}" data-act="fixB" data-v="all">Mọi ngày</button><button class="${m==='off'?'on':''}" data-act="fixB" data-v="off">Tắt</button></div>
+ return `<div class="card"><h2>Bữa sáng cố định</h2><div class="small muted">Chỉ thay bữa sáng. "Ngày tập sáng": dùng làm bữa sáng sau tập vào những ngày tập buổi sáng; ngày tập trưa, chiều, tối hoặc ngày nghỉ thì bữa sáng gợi ý như bình thường. Các bữa còn lại tự bù cho đủ calo và đạm.</div>
+ <div class="seg"><button class="${m==='train'?'on':''}" data-act="fixB" data-v="train">Ngày tập sáng</button><button class="${m==='all'?'on':''}" data-act="fixB" data-v="all">Mọi ngày</button><button class="${m==='off'?'on':''}" data-act="fixB" data-v="off">Tắt</button></div>
  ${m!=='off'?`<ul class="list-plain small">${FX.map(([n,q])=>`<li>${esc(n==='Bánh mì 2 trứng'?'Bánh mì 2 trứng ốp la':n==='Sữa tươi (Dalat Milk) không đường'?'Sữa tươi không đường':n)}: ${qtyTxt(FMAP[n],q)}</li>`).join('')}</ul>
  <div class="row" style="gap:8px;align-items:center"><span class="small">Sữa mỗi hộp</span><div class="seg">${[110,180,220].map(v=>`<button class="${(FX.find(x=>x[0].startsWith('Sữa tươi'))||[0,180])[1]===v?'on':''}" data-act="fixMilk" data-v="${v}">${v}ml</button>`).join('')}</div></div>
  <div class="small muted">Tổng ${fmt(k,0)} kcal, ${fmt(pr,0)}g đạm. Đã dùng 2 trứng, nên các bữa khác trong ngày không có trứng.</div>`:''}</div>`}
