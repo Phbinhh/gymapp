@@ -401,10 +401,11 @@ const TPL={
  LG:{n:'Chân và mông',r:'Chân, mông, bụng',sl:[s('quads'),s('ham_hinge'),s('quads2'),s('ham_curl'),s('glutes'),s('quads_iso'),s('calves'),s('abs_up')]},
  PU2:{n:'Đẩy B: ngực, vai, tay sau',r:'Ngực, vai, tay sau',sl:[s('chest_up',1),s('chest_mid',1),s('front_delt',1),s('side_delt',1),s('chest_iso',1),s('tri_lat',1),s('tri_long')]},
  PL2:{n:'Kéo B: lưng, tay trước',r:'Lưng, vai sau, tay trước',sl:[s('lats',1),s('midback',1),s('rear_delt',1),s('biceps',1),s('brach'),s('traps'),s('core')]},
+ AC:{n:'Vai, tay và bụng',r:'Vai, tay, bụng',sl:[s('side_delt'),s('rear_delt'),s('biceps',1),s('tri_long'),s('brach'),s('tri_lat'),s('abs_up'),s('core')]},
  LG2:{n:'Chân B',r:'Chân, mông, bụng',sl:[s('quads',1),s('glutes',1),s('ham_hinge'),s('quads2',1),s('ham_curl',1),s('quads_iso'),s('calves',1),s('abs_low')]}
 };
-const SPLITS={2:['FA','FB'],3:['FA','FB','FC'],4:['UA','LA','UB','LB'],5:['UA','LA','PU','PL','LG'],6:['PU','PL','LG','PU2','PL2','LG2']};
-const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Trên / dưới + Đẩy / Kéo / Chân',6:'Đẩy / Kéo / Chân x2'};
+const SPLITS={2:['FA','FB'],3:['FA','FB','FC'],4:['UA','LA','UB','LB'],5:['UA','LA','UB','LB','AC'],6:['PU','PL','LG','PU2','PL2','LG2']};
+const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Trên / dưới ×2 + Vai, tay, bụng',6:'Đẩy / Kéo / Chân x2'};
 
 /* ===================== EXERCISE ANIMATION ===================== */
 const ST={h:[50,12],n:[50,21],p:[50,52],k:[50,72],a:[50,92],e:[50,36],w:[51,51]};
@@ -647,24 +648,28 @@ const REST={c:{giam_can:90,recomp:120,tang_co:150},i:{giam_can:60,recomp:70,tang
 function restTxt(sec){return sec<120?sec+' giây':fmt(sec/60,1)+' phút'}
 function repsFor(e){const g=S.profile.goal;if(e.t==='core')return e.reps;return e.t==='c'?{giam_can:'8–12',recomp:'6–10',tang_co:'6–10'}[g]:{giam_can:'12–15',recomp:'10–15',tang_co:'8–12'}[g]}
 function repRange(r){const m=String(r).match(/(\d+)\D+(\d+)/);return m?[+m[1],+m[2]]:[8,12]}
+const EQ=[['latpull','Máy kéo xô'],['pullup','Xà đơn / máy hít xà trợ lực'],['hacksquat','Máy hack squat'],['pecdeck','Máy ép ngực'],['hipthrust','Ghế đẩy hông']];
+function poolOf(g){const no=new Set(S.noEq||[]);let p=POOL[g].filter(x=>!no.has(x));
+ if(g==='lats'&&p.length<2)p=p.concat(['dbrow','machinerow','cablerow'].filter(x=>!no.has(x)&&!p.includes(x))).slice(0,2);return p.length?p:POOL[g]}
+const isLeg=T=>/Chân/.test(T.r);
 function session(key,dayIdx){
  const T=TPL[key],ci=cycleInfo(),x=S.profile.exp,g=S.profile.goal,used=new Set(),sw=S.swaps[ci.no]||{};
  const items=T.sl.map((sl,i)=>{
-  const pool=POOL[sl.g],slotKey=key+':'+i;let id=sw[slotKey];
+  const pool=poolOf(sl.g),slotKey=key+':'+i;let id=sw[slotKey];if(id&&(S.noEq||[]).includes(id))id=null;
   if(!id||used.has(id)){let j=(ci.no+sl.o)%pool.length,tries=0;id=pool[j];while(used.has(id)&&tries<pool.length){j=(j+1)%pool.length;id=pool[j];tries++}}
   used.add(id);const e=EX[id];
   const sets=e.t==='c'?(x==='beg'?3:i===0?4:3):(x==='beg'?2:3);
   return {slotKey,g:sl.g,id,e,sets,reps:repsFor(e),rest:REST[e.t][g],ss:0};
  });
- const cardio={giam_can:20,recomp:10,tang_co:0}[g];
- const est=()=>{let t=8+cardio;for(let i=0;i<items.length;i++){const it=items[i];if(it.ss===1){const nx=items[i+1];t+=Math.max(it.sets,nx.sets)*(1.5+it.rest/60);i++;continue}t+=it.sets*(0.75+it.rest/60)}return t};
+ const leg=isLeg(T),cardio=leg?0:{giam_can:15,recomp:10,tang_co:0}[g];
+ const est=()=>{let t=12+cardio;for(let i=0;i<items.length;i++){const it=items[i];if(it.ss===1){const nx=items[i+1];t+=Math.max(it.sets,nx.sets)*(1.5+it.rest/60);i++;continue}t+=it.sets*(0.75+it.rest/60)}return t};
  // add volume if time allows
  for(const it of items){if(est()+3>S.dur)break;const cap=it.e.t==='c'?(x==='beg'?3:4):(x==='beg'?3:4);if(it.sets<cap){it.sets++;if(est()>S.dur)it.sets--}}
  // trim to fit: isolation sets -> supersets -> compound sets (keep every muscle slot)
  for(let i=items.length-1;i>=0&&est()>S.dur;i--){if(items[i].e.t!=='c'&&items[i].sets>2)items[i].sets--}
  if(est()>S.dur){for(let i=0;i<items.length-1&&est()>S.dur;i++){const a=items[i],b=items[i+1];if(a.e.t!=='c'&&b.e.t!=='c'&&!a.ss&&!b.ss){a.ss=1;b.ss=2;i++}}}
  for(let i=items.length-1;i>0&&est()>S.dur;i--){if(items[i].e.t==='c'&&items[i].sets>2)items[i].sets--}
- const cardioTxt={giam_can:'Đi bộ dốc trên máy chạy 20 phút (độ dốc 8–12%, 5–6 km/h)',recomp:'Đi bộ dốc hoặc đạp xe 10 phút, cường độ vừa',tang_co:'Tuỳ chọn: đạp xe nhẹ 5–10 phút để hồi phục'}[g];
+ const cardioTxt=leg&&g!=='tang_co'?'Ngày chân: bỏ đi bộ sau tập, giãn cơ rồi về.':{giam_can:'Đi bộ dốc trên máy chạy 15 phút (độ dốc 8–12%, 5–6 km/h, nhịp tim 110–130)',recomp:'Đi bộ dốc hoặc đạp xe 10 phút, cường độ vừa',tang_co:'Tuỳ chọn: đạp xe nhẹ 5–10 phút để hồi phục'}[g];
  return {key,name:T.n,region:T.r,items,cardio:cardioTxt,est:Math.round(est()),groups:T.sl.map(x=>G[x.g])};
 }
 /* Starting weights: beginner-male working weight for 8–12 reps with 2–3 reps in reserve, as a fraction of bodyweight.
@@ -907,8 +912,9 @@ function scheduleCard(){
  return `<details class="card" style="gap:0" data-panel="sched" ${(S.days.length<2||openPanels.has('sched'))?'open':''}><summary class="plain row between"><span><h2 style="display:inline">Tuỳ chỉnh lịch</h2><br><span class="small">${S.days.length} buổi/tuần · ${S.dur} phút · ${esc(SPLITNAME[S.days.length]||'Chọn ít nhất 2 ngày')}</span></span><span class="muted">Sửa</span></summary>
   <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
   <div class="small muted">Chọn ngày tập (2–6 ngày)</div><div class="chips">${DAYL.map((n,i)=>`<button class="chip ${S.days.includes(i)?'on':''}" data-act="toggleDay" data-i="${i}">${n}</button>`).join('')}</div>
-  ${bigWeek?`<div class="banner warn small"><b>Người mới nên tập 3–4 buổi mỗi tuần.</b>Cơ cần 48 giờ để hồi phục. Tập 5–6 buổi ngay từ đầu dễ quá tải và chấn thương.</div>`:''}
-  <div class="small muted">Thời gian mỗi buổi</div><div class="seg">${[45,60,75,90].map(m=>`<button class="${S.dur===m?'on':''}" data-act="dur" data-v="${m}">${m} phút</button>`).join('')}</div>
+  ${bigWeek?(S.days.length===5?`<div class="banner info small"><b>Lịch 5 buổi: 4 buổi trên/dưới và 1 buổi nhẹ (vai, tay, bụng).</b>Mỗi nhóm cơ lớn tập 2 lần/tuần. 2 tuần đầu dùng tạ nhẹ, mỗi hiệp còn sức làm thêm 2–3 lần. Mỏi kéo dài thì chuyển buổi cuối tuần thành tập nhẹ.</div>`:`<div class="banner warn small"><b>Người mới nên tập 3–4 buổi mỗi tuần.</b>Cơ cần 48 giờ để hồi phục. Tập 5–6 buổi ngay từ đầu dễ quá tải và chấn thương.</div>`):''}
+  <div class="small muted">Phòng tập không có (app tự thay bài khác)</div><div class="chips">${EQ.map(([id,n])=>`<button class="chip ${(S.noEq||[]).includes(id)?'on':''}" data-act="noEq" data-v="${id}">${n}</button>`).join('')}</div>
+  <div class="small muted">Thời gian mỗi buổi (đã gồm 10 phút đi bộ khởi động và đi bộ sau tập)</div><div class="seg">${[45,60,75,90].map(m=>`<button class="${S.dur===m?'on':''}" data-act="dur" data-v="${m}">${m} phút</button>`).join('')}</div>
   <div class="small muted">Giữ nguyên bài tập trong (sau đó tự đổi bài)</div><div class="seg">${[3,4].map(m=>`<button class="${cycleLen()===m?'on':''}" data-act="cyc" data-v="${m}">${m} tuần</button>`).join('')}</div>
   <div class="small muted">Mỗi buổi luôn có đủ các phần cơ của vùng tập. Nếu thiếu thời gian, app giảm số hiệp và ghép cặp bài nhỏ (siêu hiệp) chứ không bỏ nhóm cơ nào. Đang ở chu kỳ ${ci.no+1}, tuần ${ci.week}/${ci.len}.</div>
   <button class="sm" data-act="restartCycle">Bắt đầu chu kỳ mới từ tuần này</button></div></details>`;
@@ -953,7 +959,7 @@ function vWorkout(){
  if(!key){body=lightCard(selDay,date)}
  else{const s=session(key,selDay);curSess=s;curDate=date;let doneN=0;
   const cards=s.items.map((it,i)=>{const L=logFor(date,it);const allDone=L.sets.length&&L.sets.every(x=>x.done);if(allDone)doneN++;const sg=suggestion(it,date);
-   const alts=POOL[it.g].filter(x=>x!==it.id);
+   const alts=poolOf(it.g).filter(x=>x!==it.id);
    return `<details class="ex ${allDone?'done':''}" data-id="${it.slotKey}" ${openEx.has(it.slotKey)?'open':''}><summary><span class="idx">${allDone?'✓':i+1}</span><span class="exn"><b>${esc(it.e.n)}</b><span>${esc(G[it.g])}${it.ss?` · siêu hiệp ${it.ss===1?'(làm liền bài sau)':'(với bài trước)'}`:''}</span></span><span class="rx">${it.sets} × ${esc(it.reps)}<small>nghỉ ${restTxt(it.rest)}</small></span></summary>
    <div class="exb">
     <div class="demo">${poseSVG(it.e.pose)}<div style="display:flex;flex-direction:column;gap:8px"><span class="small muted">Cơ chính: ${esc(it.e.m)}</span>${STANDALONE?`<button data-act="vid" data-k="${it.slotKey}">${playIcon()}${openVid.has(it.slotKey)?'Ẩn video':'Xem video hướng dẫn'}</button>`:`<a class="btn" href="${ytLink(it.e.yt)}" target="_blank" rel="noopener">${playIcon()}Xem video hướng dẫn</a>`}</div></div>
@@ -968,7 +974,7 @@ function vWorkout(){
   body=`<div class="card"><div class="row between"><h2>${DAYL[selDay]} · ${dm(date)}</h2><span class="small muted">${doneN}/${s.items.length} bài · ≈ ${s.est} phút</span></div><h3>${esc(s.name)}</h3>
   <div class="tags">${s.groups.map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
   ${s.est>S.dur+5?`<div class="banner warn small">Để đủ mọi phần cơ, buổi này cần khoảng ${s.est} phút. Chọn 75 hoặc 90 phút, hoặc tập thêm 1 buổi mỗi tuần.</div>`:''}
-  <div class="tip"><b>Khởi động:</b> 5 phút đạp xe hoặc đi bộ nhanh, sau đó 2 hiệp nhẹ (50% mức tạ) cho bài đầu tiên.<br><b>Cách tập:</b> mỗi hiệp dừng khi còn sức làm thêm 1–3 lần. Bấm ô Xong để bật đồng hồ nghỉ.</div></div>
+  <div class="tip"><b>Khởi động:</b> đi bộ nhanh 10 phút, sau đó 2 hiệp nhẹ (50% mức tạ) cho bài đầu tiên.<br><b>Cách tập:</b> mỗi hiệp dừng khi còn sức làm thêm 1–3 lần. Bấm ô Xong để bật đồng hồ nghỉ.</div></div>
   ${cards}
   ${reviewCard(s,date)}
   <div class="card"><h2>Kết thúc buổi</h2><div>${esc(s.cardio)}</div></div>
@@ -1340,6 +1346,7 @@ document.addEventListener('click',e=>{
  case 'mv':mealView=b.dataset.v;break;
  case 'toggleDay':{const i=+b.dataset.i;if(S.wk&&S.wk[weekKey()])delete S.wk[weekKey()].days;if(S.days.includes(i))S.days=S.days.filter(x=>x!==i);else{if(S.days.length>=6){toast('Tối đa 6 buổi mỗi tuần, nên nghỉ ít nhất 1 ngày');return}S.days.push(i)}save();break}
  case 'dur':S.dur=+b.dataset.v;save();break;
+ case 'noEq':{const v=b.dataset.v;S.noEq=(S.noEq||[]).includes(v)?S.noEq.filter(x=>x!==v):(S.noEq||[]).concat(v);save();toast((S.noEq.includes(v)?'Đã thay bài cần ':'Đã dùng lại ')+EQ.find(x=>x[0]===v)[1].toLowerCase());break}
  case 'cyc':S.cycleWeeks=+b.dataset.v;save();break;
  case 'restartCycle':S.planStart=weekKey();S.swaps={};save();toast('Đã bắt đầu chu kỳ mới từ tuần này');break;
  case 'setdone':{const [d,sk,i]=b.dataset.k.split('|');const L=S.log[d]&&S.log[d][sk];if(!L)return;const x=L.sets[+i];
