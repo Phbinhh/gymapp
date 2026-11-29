@@ -118,6 +118,7 @@ details.more{display:flex;flex-direction:column;gap:8px}details.more>summary{cur
 .cbx{position:relative}.cbx-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:320px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:4px 0;-webkit-overflow-scrolling:touch}.cbx-h{position:sticky;top:-4px;background:var(--bg);font-size:12px;font-weight:600;color:var(--muted);padding:6px 12px;text-transform:uppercase;letter-spacing:.03em}.cbx-h span{font-weight:500;opacity:.7}.cbx-o{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;background:none;padding:10px 12px;min-height:44px;text-align:left;font-weight:500;color:var(--ink)}.cbx-o small{color:var(--muted);font-weight:400;white-space:nowrap}.cbx-o:active,.cbx-o:hover{background:var(--accent-soft)}.cbx-empty{padding:12px}
 .item .how{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
 .dayctl{gap:10px}
+.ownw{display:flex;flex-direction:column;gap:6px}.ownd{flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font-weight:400;padding:10px 12px}.ownd.sel{border-color:var(--ink)}
 .wknav{gap:10px}.wknav .wkl{color:var(--ink);flex:1;flex-direction:column;gap:2px;min-width:0;font-weight:500}.wknav>.row>button:not(.wkl){flex:0 0 44px;padding:0;font-size:20px}
 .calh{display:flex;align-items:center;gap:4px}.calh b{flex:1;text-align:center}.calh button{flex:0 0 40px;padding:0;font-size:18px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal span{font-size:12px;color:var(--muted);font-weight:600;padding:4px 0}
@@ -1099,6 +1100,7 @@ function vPlan(){
   ${macroBlock(T,tot)}
   <div class="small muted">${esc(WHO[M.who]?WHO[M.who].n:'')}${M.train&&M.tt?` · tập ${esc(TT[M.tt].n.toLowerCase())}`:''}. ${M.train?'Bữa trước tập nhiều tinh bột, ít béo. Bữa sau tập nhiều đạm và tinh bột.':'Ngày nghỉ chia đều các bữa.'} <a href="#profile">Đổi trong Hồ sơ</a></div>
   ${M.H&&M.H.on&&(M.skipped.length||M.carbCap||M.H.like.size||M.H.avoid.size)?`<div class="small" style="color:var(--good)">Đã điều chỉnh theo thói quen ăn của bạn${M.skipped.length?`: bỏ ${M.skipped.join(', ')}, calo dồn sang bữa khác`:''}${M.carbCap?`${M.skipped.length?';':':'} phần cơm theo lượng bạn quen ăn`:''}.</div>`:''}
+  ${(()=>{const d=iso(dayDate(selMealDay)),L=S.diary[d]||[];return L.length?`<div class="banner info small"><div>Bạn đã ${d>iso(today())?'tự lên':'ghi'} ${L.length} món cho ngày này (${fmt(diaryTotals(d).k,0)} kcal). Gợi ý bên dưới chỉ để tham khảo.</div><button class="sm" data-act="mvDiary" data-i="${selMealDay}">Xem món của bạn</button></div>`:''})()}
   ${M.missing?`<div class="banner warn small">Danh sách loại trừ đang chặn hết món cho một bữa. Hãy bớt mục trong "Món không ăn được".</div>`:''}
   <button data-act="copyPlan" data-w="${weekKey()}" data-i="${selMealDay}">Chép thực đơn này vào nhật ký</button></div>
  ${dayCtl(selMealDay,'meal')}
@@ -1106,19 +1108,24 @@ function vPlan(){
   ${m.note?`<div class="small muted mnote">${esc(m.note)}</div>`:''}${m.items.map(i=>itemRow(i,(m.k!=='b'&&!i.fixed&&i.role!=='none'&&i.role!=='nut')?`<button class="ghost sm" data-act="reroll" data-n="${esc(i.n)}" data-k="${wk}-${selMealDay}-${m.k}-${i.role}" aria-label="Đổi ${esc(i.n)}">Đổi</button>`:'')).join('')||'<div class="muted small">Không có món phù hợp.</div>'}</div>`}).join('')}</div>
  <div class="card"><h2>Ghi chú</h2><ul class="list-plain small"><li>Số liệu món ăn lấy từ bảng tính calo của bạn. Trong bảng, ức gà, thăn bò, thăn heo và cơm là số liệu đã nấu chín; bò nạc, đùi gà, cá hồi, tôm, thịt heo mông là số liệu còn sống. App tự quy đổi.</li><li>1 chén cơm ≈ 150g.</li><li>Mỗi bữa chính đã tính 7g dầu ăn cho cả bữa (áp chảo, xào). Luộc, hấp hoặc nướng thì bớt dầu, calo sẽ thấp hơn một chút.</li><li>Whey tối đa 1 muỗng mỗi bữa, trứng tối đa 2 quả mỗi ngày. Phần đạm còn lại lấy từ thịt, cá.</li><li>Bấm "Đổi" để thay riêng một món, app tự tính lại gram cho khớp calo.</li></ul></div>`;
 }
+function ownWeek(){const T=calc(),td=iso(today());const rows=[0,1,2,3,4,5,6].map(i=>{const d=iso(dayDate(i)),L=S.diary[d]||[];const k=diaryTotals(d).k;
+  const meals=SLOTS.map((nm,si)=>{const its=L.filter(x=>x.s===si);return its.length?`<div class="small"><b>${nm}:</b> ${its.map(x=>esc(x.n)).join(', ')}</div>`:''}).join('');
+  return `<button class="ownd ${i===diaryDay?'sel':''}" data-act="selDiary" data-i="${i}"><span class="row between" style="width:100%"><b>${DAYL[i]} ${dm(d)}${d===td?' · hôm nay':''}</b><span class="small ${L.length?'':'muted'}">${L.length?`${fmt(k,0)} / ${fmt(T.kcal,0)} kcal`:'Chưa có món'}</span></span>${meals}</button>`}).join('');
+ return `<div class="card"><h2>Danh sách món cả tuần</h2><div class="small muted">Các món bạn đã ghi hoặc tự lên cho từng ngày trong tuần đang chọn. Chạm vào một ngày để sửa.</div><div class="ownw">${rows}</div></div>`}
 function vDiary(){
- const d=iso(dayDate(diaryDay)),L=S.diary[d]||[],T=calc(),tot=diaryTotals(d);
+ const d=iso(dayDate(diaryDay)),L=S.diary[d]||[],T=calc(),tot=diaryTotals(d),fut=d>iso(today());
  return `${dayStrip(diaryDay,'selDiary','date')}
- <div class="card"><div class="row between"><h2>Nhật ký ${DAYL[diaryDay].toLowerCase()}</h2><span><span class="num" style="font-size:20px">${fmt(tot.k,0)}</span><span class="muted small"> / ${fmt(T.kcal,0)} kcal</span></span></div>${macroBlock(T,tot)}
+ <div class="card"><div class="row between"><h2>${fut?'Thực đơn tự lên':'Nhật ký'} ${DAYL[diaryDay].toLowerCase()} ${dm(d)}</h2><span><span class="num" style="font-size:20px">${fmt(tot.k,0)}</span><span class="muted small"> / ${fmt(T.kcal,0)} kcal</span></span></div>${macroBlock(T,tot)}
   <div class="small muted">Còn ${fmt(Math.max(0,T.kcal-tot.k),0)} kcal · ${Math.max(0,Math.round(T.p-tot.p))}g đạm · ${Math.max(0,Math.round(T.c-tot.c))}g tinh bột · ${Math.max(0,Math.round(T.f-tot.f))}g chất béo</div></div>
- <form class="card" data-form="diaryAdd"><h2>Thêm món đã ăn</h2>
+ <form class="card" data-form="diaryAdd"><h2>${fut?'Thêm món vào thực đơn':'Thêm món đã ăn'}</h2>
   <label class="f">Bữa<select id="dslot">${SLOTS.map((x,i)=>`<option value="${i}" ${i===diarySlot?'selected':''}>${x}</option>`).join('')}</select></label>
   <label class="f">Món (chạm để xem ${FOODS.length} món, gõ để lọc)<div class="cbx"><input id="dfood" data-cbx="food" autocomplete="off" placeholder="Chọn hoặc gõ: Ức Gà, Cơm…" required role="combobox" aria-expanded="false" aria-controls="cbx-dfood"><div class="cbx-list" id="cbx-dfood" role="listbox" hidden></div></div></label>
   <div class="seg" id="dstate" hidden><button type="button" class="${S.wmode!=='raw'?'on':''}" data-act="dmode" data-v="cooked">Cân chín</button><button type="button" class="${S.wmode==='raw'?'on':''}" data-act="dmode" data-v="raw">Cân sống</button></div>
   <div class="grid2" style="grid-template-columns:1fr auto;align-items:end"><label class="f"><span id="dunit">Số lượng (gram)</span><input id="dqty" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" required placeholder="vd 150"></label><button class="primary" type="submit">Thêm</button></div>
   <div class="small muted" id="dprev"></div></form>
  <div class="card" style="gap:0">${SLOTS.map((name,si)=>{const its=L.map((x,i)=>({x,i})).filter(o=>o.x.s===si);if(!its.length)return '';const sk=its.reduce((a,o)=>a+(FMAP[o.x.n]?portion(FMAP[o.x.n],o.x.qty).k:0),0);return `<div class="meal"><div class="hd"><b>${name} <span class="muted small" style="font-weight:500">· ${fmt(sk,0)} kcal</span></b></div>${its.map(o=>{const f=FMAP[o.x.n];const v=f?portion(f,o.x.qty):{k:0,p:0,c:0,f:0};return itemRow(Object.assign({n:o.x.n,amt:f?qtyTxt(f,o.x.qty):'Món đã bị xoá'},v),`<button class="ghost sm" data-act="ddel" data-d="${d}" data-i="${o.i}" aria-label="Xoá ${esc(o.x.n)}">Xoá</button>`)}).join('')}</div>`}).join('')||'<div class="muted">Chưa ghi món nào. Thêm ở trên, hoặc chép từ thực đơn gợi ý.</div>'}</div>
- <button data-act="copyPlan" data-i="${diaryDay}">Chép thực đơn gợi ý của ngày này</button>`;
+ <button data-act="copyPlan" data-w="${weekKey()}" data-i="${diaryDay}">Chép thực đơn gợi ý của ngày này</button>
+ ${ownWeek()}`;
 }
 function vShop(){
  const agg=groceries();const cat=n=>R.prot.includes(n)||/Trứng|Giò|Gà|Bò|Heo|Cá|Tôm/.test(n)?'Đạm':R.veg.includes(n)?'Rau':R.fruit.includes(n)?'Trái cây':R.dairy.includes(n)||R.nut.includes(n)?'Sữa, hạt':'Tinh bột và khác';
@@ -1323,6 +1330,7 @@ document.addEventListener('click',e=>{
  try{switch(act){
  case 'selDay':selDay=+b.dataset.i;swapOpen=null;break;
  case 'selMeal':selMealDay=+b.dataset.i;break;
+ case 'mvDiary':mealView='diary';diaryDay=+b.dataset.i;window.scrollTo(0,0);break;
  case 'mwk':{const x=parseIso(mealWk||curWk());x.setDate(x.getDate()+7*(+b.dataset.v));const k=iso(x);mealWk=k===curWk()?null:k;calM=null;break}
  case 'mwkNow':mealWk=null;calM=null;selMealDay=diaryDay=dow(today());break;
  case 'calTog':calOpen=!calOpen;calM=null;break;
