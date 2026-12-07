@@ -675,7 +675,11 @@ function session(key,dayIdx){
  if(leg&&TU.leg&&!T.fs){const ab=items.filter(it=>it.e.t==='core');if(ab.length>1)items.splice(items.indexOf(ab[ab.length-1]),1);
   items.forEach((it,i)=>{const cap=it.e.t==='c'?(i===0?3:2):2;if(it.sets>cap)it.sets=cap});items.forEach(it=>{if(it.ss){it.ss=0}})}
  const cardioTxt=T.ct?T.ct:leg&&g!=='tang_co'?'Ngày chân: bỏ đi bộ sau tập, giãn cơ rồi về.':{giam_can:'Đi bộ dốc trên máy chạy 15 phút (độ dốc 8–12%, 5–6 km/h, nhịp tim 110–130)',recomp:'Đi bộ dốc hoặc đạp xe 10 phút, cường độ vừa',tang_co:'Tuỳ chọn: đạp xe nhẹ 5–10 phút để hồi phục'}[g];
- return {key,name:T.n,region:T.r,items,cardio:cardioTxt,est:Math.round(est()),groups:T.sl.map(x=>G[x.g])};
+ const ord=(S.order||{})[key];let custom=false;
+ if(ord&&ord.length){const pos=k=>{const i=ord.indexOf(k);return i<0?999:i};const before=items.map(x=>x.slotKey).join();items.sort((a,b)=>pos(a.slotKey)-pos(b.slotKey));custom=items.map(x=>x.slotKey).join()!==before;
+  if(custom)items.forEach((it,i)=>{if(it.ss===1&&!(items[i+1]&&items[i+1].ss===2))it.ss=0;if(it.ss===2&&!(items[i-1]&&items[i-1].ss===1))it.ss=0})}
+ const late=items.some((it,i)=>it.e.t==='c'&&items.slice(0,i).some(x=>x.e.t!=='c'&&x.e.t!=='core'));
+ return {key,name:T.n,region:T.r,items,cardio:cardioTxt,est:Math.round(est()),groups:T.sl.map(x=>G[x.g]),custom,late};
 }
 /* Starting weights: beginner-male working weight for 8–12 reps with 2–3 reps in reserve, as a fraction of bodyweight.
    k: d=dumbbell (per hand), b=barbell (total, incl. 20kg bar), m=machine/cable stack, a=assist (lower = harder) */
@@ -974,6 +978,7 @@ function vWorkout(){
    <div class="exb">
     <div class="demo">${poseSVG(it.e.pose)}<div style="display:flex;flex-direction:column;gap:8px"><span class="small muted">Cơ chính: ${esc(it.e.m)}</span>${STANDALONE?`<button data-act="vid" data-k="${it.slotKey}">${playIcon()}${openVid.has(it.slotKey)?'Ẩn video':'Xem video hướng dẫn'}</button>`:`<a class="btn" href="${ytLink(it.e.yt)}" target="_blank" rel="noopener">${playIcon()}Xem video hướng dẫn</a>`}</div></div>
     ${STANDALONE&&openVid.has(it.slotKey)?`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${it.e.yt}?rel=0&playsinline=1" title="Video ${esc(it.e.n)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe><a class="small" href="${ytLink(it.e.yt)}" target="_blank" rel="noopener">Mở trên YouTube</a>`:''}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="small muted" style="flex:1;min-width:120px">Đổi thứ tự bài</span><button class="ghost sm" data-act="exMove" data-k="${s.key}" data-i="${i}" data-v="-1" ${i===0?'disabled':''}>↑ Lên</button><button class="ghost sm" data-act="exMove" data-k="${s.key}" data-i="${i}" data-v="1" ${i===s.items.length-1?'disabled':''}>↓ Xuống</button></div>
     <div class="sugg">${esc(sg.txt)}</div>
     ${setRows(it,L,date,sg)}
     <div class="ok"><h4>Chuẩn form</h4><ul>${it.e.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>
@@ -984,7 +989,7 @@ function vWorkout(){
   body=`<div class="card"><div class="row between"><h2>${DAYL[selDay]} · ${dm(date)}</h2><span class="small muted">${doneN}/${s.items.length} bài · ≈ ${s.est} phút</span></div><h3>${esc(s.name)}</h3>
   <div class="tags">${s.groups.map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
   ${s.est>S.dur+5?`<div class="banner warn small">Để đủ mọi phần cơ, buổi này cần khoảng ${s.est} phút. Chọn 75 hoặc 90 phút, hoặc tập thêm 1 buổi mỗi tuần.</div>`:''}
-  <div class="tip"><b>Khởi động:</b> đi bộ nhanh 10 phút, sau đó 2 hiệp nhẹ (50% mức tạ) cho bài đầu tiên.<br><b>Cách tập:</b> mỗi hiệp dừng khi còn sức làm thêm 1–3 lần. Bấm ô Xong để bật đồng hồ nghỉ.</div></div>
+  <div class="tip"><b>Khởi động:</b> đi bộ nhanh 10 phút, sau đó 2 hiệp nhẹ (50% mức tạ) cho bài đầu tiên.<br><b>Cách tập:</b> mỗi hiệp dừng khi còn sức làm thêm 1–3 lần. Bấm ô Xong để bật đồng hồ nghỉ.<br><b>Thứ tự bài:</b> không bắt buộc. Giữ bài lớn, nặng ở đầu buổi; bài nhỏ và bài máy tập theo máy nào trống hoặc gần. Mở một bài để bấm ↑ ↓, app nhớ thứ tự này cho các tuần sau.</div>${s.late?`<div class="banner warn small">Có bài lớn đang nằm sau bài nhỏ. Nên đưa bài lớn lên đầu để còn khoẻ khi tập nặng.</div>`:''}${s.custom?`<button class="ghost sm" data-act="exOrdReset" data-k="${s.key}">Về thứ tự gợi ý</button>`:''}</div>
   ${cards}
   ${reviewCard(s,date)}
   <div class="card"><h2>Kết thúc buổi</h2><div>${esc(s.cardio)}</div></div>
@@ -1356,6 +1361,8 @@ document.addEventListener('click',e=>{
  case 'mv':mealView=b.dataset.v;break;
  case 'toggleDay':{const i=+b.dataset.i;if(S.wk&&S.wk[weekKey()])delete S.wk[weekKey()].days;if(S.days.includes(i))S.days=S.days.filter(x=>x!==i);else{if(S.days.length>=6){toast('Tối đa 6 buổi mỗi tuần, nên nghỉ ít nhất 1 ngày');return}S.days.push(i)}save();break}
  case 'dur':S.dur=+b.dataset.v;save();break;
+ case 'exMove':{const k=b.dataset.k,i=+b.dataset.i,j=i+(+b.dataset.v),ks=session(k,selDay).items.map(x=>x.slotKey);if(j<0||j>=ks.length)break;[ks[i],ks[j]]=[ks[j],ks[i]];S.order=S.order||{};S.order[k]=ks;openEx.add(ks[j]);save();break}
+ case 'exOrdReset':{S.order=S.order||{};delete S.order[b.dataset.k];save();toast('Đã về thứ tự gợi ý');break}
  case 'tuneLeg':S.tune=S.tune||{};S.tune.leg=!S.tune.leg;save();toast(S.tune.leg?'Buổi thân dưới đã giảm khối lượng':'Buổi thân dưới về mức thường');break;
  case 'tuneUp':S.tune=S.tune||{};if(S.tune.upFrom)delete S.tune.upFrom;else S.tune.upFrom=iso(today());save();toast(S.tune.upFrom?'Đã hạ mức tạ gợi ý thân trên':'Tạ thân trên về cách gợi ý thường');break;
  case 'noEq':{const v=b.dataset.v;S.noEq=(S.noEq||[]).includes(v)?S.noEq.filter(x=>x!==v):(S.noEq||[]).concat(v);save();toast((S.noEq.includes(v)?'Đã thay bài cần ':'Đã dùng lại ')+EQ.find(x=>x[0]===v)[1].toLowerCase());break}
