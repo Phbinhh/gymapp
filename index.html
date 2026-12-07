@@ -385,8 +385,8 @@ const EX={
   errs:['Đung đưa lấy đà','Chỉ nâng đùi mà không cuộn hông'],
   tip:'Bám xà khó thì dùng ghế có tựa tay.'}
 };
-const G={chest_mid:'Ngực giữa',chest_up:'Ngực trên',chest_iso:'Ngực trong',lats:'Lưng xô',midback:'Lưng giữa',lowback:'Lưng dưới',traps:'Cầu vai',front_delt:'Vai trước',side_delt:'Vai giữa',rear_delt:'Vai sau',biceps:'Tay trước',brach:'Cẳng tay',tri_long:'Tay sau đầu dài',tri_lat:'Tay sau đầu ngoài',quads:'Đùi trước',quads2:'Đùi trước, mông',quads_iso:'Đùi trước cô lập',ham_hinge:'Đùi sau (gập hông)',ham_curl:'Đùi sau (gập gối)',glutes:'Mông',calves:'Bắp chân',abs_up:'Bụng trên',abs_low:'Bụng dưới',core:'Lõi, bụng chéo'};
-const POOL={chest_mid:['bench','dbpress','chestpress'],chest_up:['incline','inclinebb','cablefly'],chest_iso:['pecdeck','cablefly'],lats:['latpull','pullup'],midback:['cablerow','machinerow','dbrow','bbrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp'],side_delt:['lateral','cablelateral'],rear_delt:['facepull','reardelt'],biceps:['curl','inclinecurl','preacher'],brach:['hammer'],tri_long:['overhead'],tri_lat:['pushdown','dip'],quads:['squat','hacksquat','legpress'],quads2:['legpress','bulgarian','lunge','hacksquat'],quads_iso:['legext'],ham_hinge:['rdl'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian'],calves:['calf','seatedcalf'],abs_up:['cablecrunch'],abs_low:['kneeraise'],core:['plank','pallof']};
+const G={quads_lt:'Đùi, mông (nhẹ)',chest_mid:'Ngực giữa',chest_up:'Ngực trên',chest_iso:'Ngực trong',lats:'Lưng xô',midback:'Lưng giữa',lowback:'Lưng dưới',traps:'Cầu vai',front_delt:'Vai trước',side_delt:'Vai giữa',rear_delt:'Vai sau',biceps:'Tay trước',brach:'Cẳng tay',tri_long:'Tay sau đầu dài',tri_lat:'Tay sau đầu ngoài',quads:'Đùi trước',quads2:'Đùi trước, mông',quads_iso:'Đùi trước cô lập',ham_hinge:'Đùi sau (gập hông)',ham_curl:'Đùi sau (gập gối)',glutes:'Mông',calves:'Bắp chân',abs_up:'Bụng trên',abs_low:'Bụng dưới',core:'Lõi, bụng chéo'};
+const POOL={chest_mid:['bench','dbpress','chestpress'],chest_up:['incline','inclinebb','cablefly'],chest_iso:['pecdeck','cablefly'],lats:['latpull','pullup'],midback:['cablerow','machinerow','dbrow','bbrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp'],side_delt:['lateral','cablelateral'],rear_delt:['facepull','reardelt'],biceps:['curl','inclinecurl','preacher'],brach:['hammer'],tri_long:['overhead'],tri_lat:['pushdown','dip'],quads:['squat','hacksquat','legpress'],quads2:['legpress','bulgarian','lunge','hacksquat'],quads_iso:['legext'],ham_hinge:['rdl'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian'],calves:['calf','seatedcalf'],abs_up:['cablecrunch'],abs_low:['kneeraise'],core:['plank','pallof'],quads_lt:['lunge','legpress']};
 const s=(g,o)=>({g,o:o||0});
 const TPL={
  FA:{n:'Toàn thân A',r:'Toàn thân',sl:[s('quads'),s('chest_mid'),s('lats'),s('ham_hinge'),s('side_delt'),s('tri_lat'),s('abs_up')]},
@@ -402,10 +402,12 @@ const TPL={
  PU2:{n:'Đẩy B: ngực, vai, tay sau',r:'Ngực, vai, tay sau',sl:[s('chest_up',1),s('chest_mid',1),s('front_delt',1),s('side_delt',1),s('chest_iso',1),s('tri_lat',1),s('tri_long')]},
  PL2:{n:'Kéo B: lưng, tay trước',r:'Lưng, vai sau, tay trước',sl:[s('lats',1),s('midback',1),s('rear_delt',1),s('biceps',1),s('brach'),s('traps'),s('core')]},
  AC:{n:'Vai, tay và bụng',r:'Vai, tay, bụng',sl:[s('side_delt'),s('rear_delt'),s('biceps',1),s('tri_long'),s('brach'),s('tri_lat'),s('abs_up'),s('core')]},
+ LM:{n:'Chân chính',r:'Chân, mông',fs:3,restC:150,sl:[s('quads'),s('ham_hinge'),s('glutes'),s('ham_curl')]},
+ LL:{n:'Chân nhẹ và cardio',r:'Chân nhẹ, cardio',fs:2,reps:'12–15',cardio:22,ct:'Đi bộ dốc hoặc đạp xe 20–25 phút. Tuần đầu giữ đều nhịp (nhịp tim 110–130). Từ tuần 2: 1 phút nhanh, 2 phút chậm, lặp lại. Xong giãn cơ 5 phút.',sl:[s('quads_lt'),s('quads_iso'),s('calves')]},
  LG2:{n:'Chân B',r:'Chân, mông, bụng',sl:[s('quads',1),s('glutes',1),s('ham_hinge'),s('quads2',1),s('ham_curl',1),s('quads_iso'),s('calves',1),s('abs_low')]}
 };
-const SPLITS={2:['FA','FB'],3:['FA','FB','FC'],4:['UA','LA','UB','LB'],5:['UA','LA','UB','LB','AC'],6:['PU','PL','LG','PU2','PL2','LG2']};
-const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Trên / dưới ×2 + Vai, tay, bụng',6:'Đẩy / Kéo / Chân x2'};
+const SPLITS={2:['FA','FB'],3:['FA','FB','FC'],4:['UA','LA','UB','LB'],5:['UA','LM','UB','LL','AC'],6:['PU','PL','LG','PU2','PL2','LG2']};
+const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Thân trên ×2, chân 1 buổi chính + 1 buổi nhẹ, vai tay bụng',6:'Đẩy / Kéo / Chân x2'};
 
 /* ===================== EXERCISE ANIMATION ===================== */
 const ST={h:[50,12],n:[50,21],p:[50,52],k:[50,72],a:[50,92],e:[50,36],w:[51,51]};
@@ -658,21 +660,21 @@ function session(key,dayIdx){
   const pool=poolOf(sl.g),slotKey=key+':'+i;let id=sw[slotKey];if(id&&(S.noEq||[]).includes(id))id=null;
   if(!id||used.has(id)){let j=(ci.no+sl.o)%pool.length,tries=0;id=pool[j];while(used.has(id)&&tries<pool.length){j=(j+1)%pool.length;id=pool[j];tries++}}
   used.add(id);const e=EX[id];
-  const sets=e.t==='c'?(x==='beg'?3:i===0?4:3):(x==='beg'?2:3);
-  return {slotKey,g:sl.g,id,e,sets,reps:repsFor(e),rest:REST[e.t][g],ss:0};
+  const sets=T.fs?(T.fs===2&&e.t!=='c'?3:T.fs):e.t==='c'?(x==='beg'?3:i===0?4:3):(x==='beg'?2:3);
+  return {slotKey,g:sl.g,id,e,sets,reps:T.reps&&e.t!=='core'?T.reps:repsFor(e),rest:e.t==='c'&&T.restC?T.restC:REST[e.t][g],ss:0};
  });
- const leg=isLeg(T),cardio=leg?0:{giam_can:15,recomp:10,tang_co:0}[g];
+ const leg=isLeg(T),cardio=T.cardio!=null?T.cardio+5:leg?0:{giam_can:15,recomp:10,tang_co:0}[g];
  const est=()=>{let t=12+cardio;for(let i=0;i<items.length;i++){const it=items[i];if(it.ss===1){const nx=items[i+1];t+=Math.max(it.sets,nx.sets)*(1.5+it.rest/60);i++;continue}t+=it.sets*(0.75+it.rest/60)}return t};
  // add volume if time allows
- for(const it of items){if(est()+3>S.dur)break;const cap=it.e.t==='c'?(x==='beg'?3:4):(x==='beg'?3:4);if(it.sets<cap){it.sets++;if(est()>S.dur)it.sets--}}
+ if(!T.fs)for(const it of items){if(est()+3>S.dur)break;const cap=it.e.t==='c'?(x==='beg'?3:4):(x==='beg'?3:4);if(it.sets<cap){it.sets++;if(est()>S.dur)it.sets--}}
  // trim to fit: isolation sets -> supersets -> compound sets (keep every muscle slot)
- for(let i=items.length-1;i>=0&&est()>S.dur;i--){if(items[i].e.t!=='c'&&items[i].sets>2)items[i].sets--}
- if(est()>S.dur){for(let i=0;i<items.length-1&&est()>S.dur;i++){const a=items[i],b=items[i+1];if(a.e.t!=='c'&&b.e.t!=='c'&&!a.ss&&!b.ss){a.ss=1;b.ss=2;i++}}}
- for(let i=items.length-1;i>0&&est()>S.dur;i--){if(items[i].e.t==='c'&&items[i].sets>2)items[i].sets--}
+ for(let i=items.length-1;i>=0&&!T.fs&&est()>S.dur;i--){if(items[i].e.t!=='c'&&items[i].sets>2)items[i].sets--}
+ if(!T.fs&&est()>S.dur){for(let i=0;i<items.length-1&&est()>S.dur;i++){const a=items[i],b=items[i+1];if(a.e.t!=='c'&&b.e.t!=='c'&&!a.ss&&!b.ss){a.ss=1;b.ss=2;i++}}}
+ for(let i=items.length-1;i>0&&!T.fs&&est()>S.dur;i--){if(items[i].e.t==='c'&&items[i].sets>2)items[i].sets--}
  const TU=S.tune||{};
- if(leg&&TU.leg){const ab=items.filter(it=>it.e.t==='core');if(ab.length>1)items.splice(items.indexOf(ab[ab.length-1]),1);
+ if(leg&&TU.leg&&!T.fs){const ab=items.filter(it=>it.e.t==='core');if(ab.length>1)items.splice(items.indexOf(ab[ab.length-1]),1);
   items.forEach((it,i)=>{const cap=it.e.t==='c'?(i===0?3:2):2;if(it.sets>cap)it.sets=cap});items.forEach(it=>{if(it.ss){it.ss=0}})}
- const cardioTxt=leg&&g!=='tang_co'?'Ngày chân: bỏ đi bộ sau tập, giãn cơ rồi về.':{giam_can:'Đi bộ dốc trên máy chạy 15 phút (độ dốc 8–12%, 5–6 km/h, nhịp tim 110–130)',recomp:'Đi bộ dốc hoặc đạp xe 10 phút, cường độ vừa',tang_co:'Tuỳ chọn: đạp xe nhẹ 5–10 phút để hồi phục'}[g];
+ const cardioTxt=T.ct?T.ct:leg&&g!=='tang_co'?'Ngày chân: bỏ đi bộ sau tập, giãn cơ rồi về.':{giam_can:'Đi bộ dốc trên máy chạy 15 phút (độ dốc 8–12%, 5–6 km/h, nhịp tim 110–130)',recomp:'Đi bộ dốc hoặc đạp xe 10 phút, cường độ vừa',tang_co:'Tuỳ chọn: đạp xe nhẹ 5–10 phút để hồi phục'}[g];
  return {key,name:T.n,region:T.r,items,cardio:cardioTxt,est:Math.round(est()),groups:T.sl.map(x=>G[x.g])};
 }
 /* Starting weights: beginner-male working weight for 8–12 reps with 2–3 reps in reserve, as a fraction of bodyweight.
@@ -918,7 +920,7 @@ function scheduleCard(){
  return `<details class="card" style="gap:0" data-panel="sched" ${(S.days.length<2||openPanels.has('sched'))?'open':''}><summary class="plain row between"><span><h2 style="display:inline">Tuỳ chỉnh lịch</h2><br><span class="small">${S.days.length} buổi/tuần · ${S.dur} phút · ${esc(SPLITNAME[S.days.length]||'Chọn ít nhất 2 ngày')}</span></span><span class="muted">Sửa</span></summary>
   <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
   <div class="small muted">Chọn ngày tập (2–6 ngày)</div><div class="chips">${DAYL.map((n,i)=>`<button class="chip ${S.days.includes(i)?'on':''}" data-act="toggleDay" data-i="${i}">${n}</button>`).join('')}</div>
-  ${bigWeek?(S.days.length===5?`<div class="banner info small"><b>Lịch 5 buổi: 4 buổi trên/dưới và 1 buổi nhẹ (vai, tay, bụng).</b>Mỗi nhóm cơ lớn tập 2 lần/tuần. 2 tuần đầu dùng tạ nhẹ, mỗi hiệp còn sức làm thêm 2–3 lần. Mỏi kéo dài thì chuyển buổi cuối tuần thành tập nhẹ.</div>`:`<div class="banner warn small"><b>Người mới nên tập 3–4 buổi mỗi tuần.</b>Cơ cần 48 giờ để hồi phục. Tập 5–6 buổi ngay từ đầu dễ quá tải và chấn thương.</div>`):''}
+  ${bigWeek?(S.days.length===5?`<div class="banner info small"><b>Lịch 5 buổi: 2 buổi thân trên, 1 buổi chân chính, 1 buổi chân nhẹ và cardio, 1 buổi vai, tay, bụng.</b>Buổi chân chính 4 bài × 3 hiệp, nghỉ 2–3 phút ở bài lớn. 2 tuần đầu dùng tạ nhẹ, mỗi hiệp còn sức làm thêm 2–3 lần. Mỏi kéo dài thì chuyển buổi cuối tuần thành tập nhẹ.</div>`:`<div class="banner warn small"><b>Người mới nên tập 3–4 buổi mỗi tuần.</b>Cơ cần 48 giờ để hồi phục. Tập 5–6 buổi ngay từ đầu dễ quá tải và chấn thương.</div>`):''}
   <div class="small muted">Điều chỉnh theo cảm nhận</div><div class="chips"><button class="chip ${(S.tune||{}).leg?'on':''}" data-act="tuneLeg">Thân dưới nhẹ hơn</button><button class="chip ${(S.tune||{}).upFrom?'on':''}" data-act="tuneUp">Tạ thân trên nhẹ hơn</button></div>
   ${(S.tune||{}).leg||(S.tune||{}).upFrom?`<div class="small muted">${(S.tune||{}).leg?'Thân dưới: bớt 1 bài bụng, bài chính 3 hiệp, các bài khác 2 hiệp, không đi bộ sau tập. ':''}${(S.tune||{}).upFrom?'Thân trên: giảm khoảng 12% so với mức tạ đã ghi, sau đó tăng chậm từng nấc nhỏ.':''}</div>`:''}
   <div class="small muted">Phòng tập không có (app tự thay bài khác)</div><div class="chips">${EQ.map(([id,n])=>`<button class="chip ${(S.noEq||[]).includes(id)?'on':''}" data-act="noEq" data-v="${id}">${n}</button>`).join('')}</div>
