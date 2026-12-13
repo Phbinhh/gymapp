@@ -384,6 +384,10 @@ const EX={
   cues:['Đứng ngang máy cáp, tay cầm sát ngực','Đẩy thẳng tay ra trước, giữ 2 giây, không để thân bị xoay','Thu tay về chậm'],
   errs:['Xoay hông theo lực cáp','Nín thở'],
   tip:'Tập cả hai bên.'},
+ declinecrunch:{n:'Gập bụng ghế dốc ôm tạ',m:'Bụng trên',t:'i',pose:'crunch',yt:'weighted decline crunch hướng dẫn',
+  cues:['Móc chân vào đệm, nằm ngửa trên ghế dốc xuống','Ôm bánh tạ hoặc tạ đơn sát ngực (không để sau đầu)','Cuộn người lên bằng bụng: cằm hướng về ngực, lưng tròn dần','Lên tới khi lưng giữa rời ghế, siết bụng 1 giây','Hạ chậm 2–3 giây, không thả rơi'],
+  errs:['Giật người lên bằng đà','Kéo cổ hoặc ôm tạ sau đầu','Ngồi thẳng hẳn lên làm cơ gập hông làm thay bụng'],
+  tip:'Bắt đầu 5 kg (bánh tạ nhỏ) hoặc không tạ. Làm đủ 15 lần mọi hiệp thì tăng 2,5 kg. Đau lưng dưới thì giảm độ dốc.'},
  cablecrunch:{n:'Gập bụng với cáp',m:'Bụng trên',t:'core',reps:'12–15',pose:'crunch',yt:'NJQROeaBiVE',
   cues:['Quỳ trước máy cáp, cầm dây thừng hai bên đầu','Cuộn cột sống, kéo khuỷu về phía đùi','Giữ hông cố định, siết bụng'],
   errs:['Dùng hông ngồi xuống để kéo','Kéo bằng tay'],
@@ -394,7 +398,7 @@ const EX={
   tip:'Bám xà khó thì dùng ghế có tựa tay.'}
 };
 const G={forearm:'Cẳng tay (cổ tay)',carry:'Cẳng tay, sức nắm',quads_lt:'Đùi, mông (nhẹ)',chest_mid:'Ngực giữa',chest_up:'Ngực trên',chest_iso:'Ngực trong',lats:'Lưng xô',midback:'Lưng giữa',lowback:'Lưng dưới',traps:'Cầu vai',front_delt:'Vai trước',side_delt:'Vai giữa',rear_delt:'Vai sau',biceps:'Tay trước',brach:'Cẳng tay',tri_long:'Tay sau đầu dài',tri_lat:'Tay sau đầu ngoài',quads:'Đùi trước',quads2:'Đùi trước, mông',quads_iso:'Đùi trước cô lập',ham_hinge:'Đùi sau (gập hông)',ham_curl:'Đùi sau (gập gối)',glutes:'Mông',calves:'Bắp chân',abs_up:'Bụng trên',abs_low:'Bụng dưới',core:'Lõi, bụng chéo'};
-const POOL={chest_mid:['bench','dbpress','chestpress'],chest_up:['incline','inclinebb','cablefly'],chest_iso:['pecdeck','cablefly'],lats:['latpull','pullup'],midback:['cablerow','machinerow','dbrow','bbrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp'],side_delt:['lateral','cablelateral'],rear_delt:['facepull','reardelt'],biceps:['curl','inclinecurl','preacher'],brach:['hammer'],tri_long:['overhead'],tri_lat:['pushdown','dip'],quads:['squat','hacksquat','legpress'],quads2:['legpress','bulgarian','lunge','hacksquat'],quads_iso:['legext'],ham_hinge:['rdl'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian'],calves:['calf','seatedcalf'],abs_up:['cablecrunch'],abs_low:['kneeraise'],core:['plank','pallof'],forearm:['wristcurl'],carry:['farmer'],quads_lt:['lunge','legpress']};
+const POOL={chest_mid:['bench','dbpress','chestpress'],chest_up:['incline','inclinebb','cablefly'],chest_iso:['pecdeck','cablefly'],lats:['latpull','pullup'],midback:['cablerow','machinerow','dbrow','bbrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp'],side_delt:['lateral','cablelateral'],rear_delt:['facepull','reardelt'],biceps:['curl','inclinecurl','preacher'],brach:['hammer'],tri_long:['overhead'],tri_lat:['pushdown','dip'],quads:['squat','hacksquat','legpress'],quads2:['legpress','bulgarian','lunge','hacksquat'],quads_iso:['legext'],ham_hinge:['rdl'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian'],calves:['calf','seatedcalf'],abs_up:['declinecrunch'],abs_low:['kneeraise'],core:['plank','pallof'],forearm:['wristcurl'],carry:['farmer'],quads_lt:['lunge','legpress']};
 const s=(g,o)=>({g,o:o||0});
 const TPL={
  FA:{n:'Toàn thân A',r:'Toàn thân',sl:[s('quads'),s('chest_mid'),s('lats'),s('ham_hinge'),s('side_delt'),s('tri_lat'),s('abs_up')]},
@@ -702,7 +706,7 @@ function session(key,dayIdx){
 }
 /* Starting weights: beginner-male working weight for 8–12 reps with 2–3 reps in reserve, as a fraction of bodyweight.
    k: d=dumbbell (per hand), b=barbell (total, incl. 20kg bar), m=machine/cable stack, a=assist (lower = harder) */
-const START={wristcurl:[.06,'d'],squat:[.5,'b'],hacksquat:[.5,'m'],legpress:[1,'m'],bulgarian:[.1,'d'],lunge:[.1,'d'],legext:[.35,'m'],rdl:[.5,'b'],legcurl:[.25,'m'],seatedcurl:[.3,'m'],hipthrust:[.6,'b'],calf:[.5,'m'],seatedcalf:[.3,'m'],
+const START={declinecrunch:[.07,'d'],wristcurl:[.06,'d'],squat:[.5,'b'],hacksquat:[.5,'m'],legpress:[1,'m'],bulgarian:[.1,'d'],lunge:[.1,'d'],legext:[.35,'m'],rdl:[.5,'b'],legcurl:[.25,'m'],seatedcurl:[.3,'m'],hipthrust:[.6,'b'],calf:[.5,'m'],seatedcalf:[.3,'m'],
  bench:[.45,'b'],dbpress:[.15,'d'],chestpress:[.4,'m'],incline:[.12,'d'],inclinebb:[.35,'b'],pecdeck:[.3,'m'],cablefly:[.08,'m'],
  latpull:[.45,'m'],pullup:[.55,'a'],cablerow:[.45,'m'],machinerow:[.4,'m'],dbrow:[.18,'d'],bbrow:[.4,'b'],shrug:[.2,'d'],
  ohp:[.1,'d'],machineohp:[.3,'m'],lateral:[.05,'d'],cablelateral:[.04,'m'],facepull:[.2,'m'],reardelt:[.15,'m'],
