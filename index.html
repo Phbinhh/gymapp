@@ -376,10 +376,10 @@ const EX={
   cues:['Chọn mức hỗ trợ đủ để làm đúng số lần','Thân thẳng đứng để tay sau làm chính','Hạ tới khi khuỷu khoảng 90°','Đẩy lên duỗi thẳng tay'],
   errs:['Hạ quá sâu gây đau vai','Nhún vai lên tai'],
   tip:'Ghi số kg là mức hỗ trợ.'},
- plank:{n:'Plank',m:'Bụng, lõi',t:'core',reps:'30–60 giây',pose:'plank',yt:'B296mZDhrP4',
+ plank:{n:'Plank',m:'Bụng, lõi',t:'core',tm:1,reps:'30–60 giây',pose:'plank',yt:'B296mZDhrP4',
   cues:['Chống cẳng tay, khuỷu ngay dưới vai','Thân thẳng từ đầu tới gót, siết bụng và mông','Thở đều, không nín thở'],
   errs:['Võng hông xuống','Đẩy mông quá cao'],
-  tip:'Giữ được 60 giây dễ dàng thì chuyển sang plank nghiêng hoặc thêm tạ trên lưng.'},
+  tip:'Giữ được 60 giây dễ dàng thì chuyển sang plank nghiêng hoặc plank nâng 1 chân, không cần thêm tạ.'},
  pallof:{n:'Pallof press (chống xoay)',m:'Bụng chéo, lõi',t:'core',reps:'10–12 mỗi bên',pose:'pallof',yt:'2sW5qodcOak',
   cues:['Đứng ngang máy cáp, tay cầm sát ngực','Đẩy thẳng tay ra trước, giữ 2 giây, không để thân bị xoay','Thu tay về chậm'],
   errs:['Xoay hông theo lực cáp','Nín thở'],
@@ -748,6 +748,7 @@ function strQueue(ids){const q=[];ids.forEach(id=>{const x=STR[id];if(x.sides===
 function history(id,beforeDate){const out=[];const ds=Object.keys(S.log).filter(d=>d<beforeDate).sort().reverse();for(const d of ds){for(const sk of Object.keys(S.log[d])){const L=S.log[d][sk];if(L.ex===id&&L.sets.some(x=>x.done&&x.reps))out.push({d,sets:L.sets.filter(x=>x.done&&x.reps)})}if(out.length>=3)break}return out}
 function suggestion(it,date){
  const H=history(it.id,date),[lo,hi]=repRange(it.reps);const e=it.e;
+ if(e.tm){const h=history(it.id,date),best=h.length?Math.max(...h[0].sets.map(x=>+x.reps||0)):0;return {txt:best?`Buổi trước giữ được ${best} giây. Hôm nay thử ${best+5}–${best+10} giây mỗi hiệp. Không cần thêm tạ, chỉ tăng thời gian.`:'Không dùng tạ, ghi số giây giữ được. Bấm ⏱ để hẹn giờ. Bắt đầu 30–40 giây, mỗi tuần tăng 5–10 giây.'}}
  if(e.t==='core')return {txt:'Giữ đúng tư thế, tăng dần thời gian hoặc số lần mỗi tuần.'};
  if(!H.length){const st0=startKg(it.id),ri=retInfo(),TU0=S.tune||{},st=st0&&TU0.upFrom&&!isLeg(TPL[it.slotKey.split(':')[0]]||{r:''})&&st0.k!=='a'?Object.assign({},st0,{kg:st0.k==='d'?Math.max(1,Math.round(st0.kg*.85)):st0.k==='b'?Math.max(20,Math.round(st0.kg*.85/5)*5):Math.max(5,Math.round(st0.kg*.85/2.5)*2.5)}):st0;if(!st)return {txt:`Lần đầu: chọn mức tạ làm được ${hi} lần mà vẫn còn sức làm thêm 2 lần. Ghi lại để app gợi ý buổi sau.`};
   const unitTxt=st.k==='d'?' mỗi tay':st.k==='b'?' tổng (tính cả thanh 20 kg)':st.k==='a'?' hỗ trợ':'';
@@ -953,8 +954,8 @@ function scheduleCard(){
   <button class="sm" data-act="restartCycle">Bắt đầu chu kỳ mới từ tuần này</button></div></details>`;
 }
 function setRows(it,L,date,sg){
- const unit=it.e.t==='core'&&/giây/.test(it.reps)?'giây':'lần';
- return `<div class="sets"><div class="setrow hd"><span></span><span>kg${it.id==='pullup'||it.id==='dip'?' hỗ trợ':''}</span><span>${unit}</span><span>Xong</span></div>${L.sets.map((x,i)=>`<div class="setrow"><span class="lbl">Hiệp ${i+1}</span><input type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" aria-label="Hiệp ${i+1} kg" data-set="${date}|${it.slotKey}|${i}|kg" value="${esc(x.kg)}" placeholder="${sg&&sg.kg!=null?fmt(sg.kg):'kg'}"><input inputmode="numeric" type="number" min="0" aria-label="Hiệp ${i+1} số ${unit}" data-set="${date}|${it.slotKey}|${i}|reps" value="${esc(x.reps)}" placeholder="${repRange(it.reps)[1]}"><button class="ck ${x.done?'on':''}" data-act="setdone" data-k="${date}|${it.slotKey}|${i}" data-rest="${it.ss===1?0:it.rest}" aria-label="Xong hiệp ${i+1}">${x.done?'✓':''}</button></div>`).join('')}</div>`;
+ const unit=it.e.t==='core'&&/giây/.test(it.reps)?'giây':'lần',tm=it.e.tm,sec=repRange(it.reps)[0]+10;
+ return `<div class="sets"><div class="setrow hd"><span></span><span>${tm?'Hẹn giờ':'kg'}${it.id==='pullup'||it.id==='dip'?' hỗ trợ':''}</span><span>${unit}</span><span>Xong</span></div>${L.sets.map((x,i)=>`<div class="setrow"><span class="lbl">Hiệp ${i+1}</span>${tm?`<button class="ghost sm" data-act="ltTimer" data-v="${+x.reps||sec}" data-n="${esc(it.e.n)} · hiệp ${i+1}">⏱ ${+x.reps||sec}s</button>`:`<input type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" aria-label="Hiệp ${i+1} kg" data-set="${date}|${it.slotKey}|${i}|kg" value="${esc(x.kg)}" placeholder="${sg&&sg.kg!=null?fmt(sg.kg):'kg'}">`}<input inputmode="numeric" type="number" min="0" aria-label="Hiệp ${i+1} số ${unit}" data-set="${date}|${it.slotKey}|${i}|reps" value="${esc(x.reps)}" placeholder="${tm?sec:repRange(it.reps)[1]}"><button class="ck ${x.done?'on':''}" data-act="setdone" data-k="${date}|${it.slotKey}|${i}" data-rest="${it.ss===1?0:it.rest}" aria-label="Xong hiệp ${i+1}">${x.done?'✓':''}</button></div>`).join('')}</div>`;
 }
 /* ---------- light sessions on rest days ---------- */
 const CARDIO={walk:{n:'Đi bộ nhanh hoặc leo dốc',s:'Đi bộ',met:4.8},bike:{n:'Đạp xe nhẹ',s:'Đạp xe',met:5.5},swim:{n:'Bơi nhẹ',s:'Bơi',met:6},badm:{n:'Cầu lông nhẹ',s:'Cầu lông',met:5.5}};
