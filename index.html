@@ -411,6 +411,10 @@ const EX={
  smithsquat:{n:"Squat máy Smith",m:'Đùi trước, mông',t:'c',lo:1,pose:'squat',yt:'smith machine squat',
   cues:["Thanh trên vai, chân hơi bước ra trước", "Ngồi xuống tới đùi song song sàn", "Đạp lên"],
   errs:["Gối khuỵu vào trong"]},
+ pullthrough:{n:'Kéo cáp giữa hai chân (cable pull-through)',m:'Mông, đùi sau',t:'i',pose:'hinge',yt:'cable pull through',
+  cues:['Ròng rọc thấp, tay cầm dây thừng, quay lưng vào máy','Đứng rộng hơn vai, cầm dây giữa hai chân','Gối hơi cong, đẩy hông ra sau cho tới khi đùi sau căng','Siết mông, đẩy hông về trước để đứng thẳng'],
+  errs:['Dùng tay kéo thay vì đẩy hông','Gù lưng khi cúi'],
+  tip:'Nhẹ cho lưng hơn RDL, hợp khi lưng dưới mỏi.'},
  dbrdl:{n:"RDL với tạ đơn",m:'Đùi sau, mông',t:'c',lo:1,pose:'hinge',yt:'dumbbell romanian deadlift',
   cues:["Tạ trước đùi, gối hơi cong", "Đẩy hông ra sau, tạ trượt dọc chân", "Siết mông đứng lên"],
   errs:["Gù lưng", "Ngồi xổm xuống thay vì gập hông"]},
@@ -464,7 +468,7 @@ const EX={
   tip:'Bám xà khó thì dùng ghế có tựa tay.'}
 };
 const G={forearm:'Cẳng tay (cổ tay)',carry:'Cẳng tay, sức nắm',quads_lt:'Đùi, mông (nhẹ)',chest_mid:'Ngực giữa',chest_up:'Ngực trên',chest_iso:'Ngực trong',lats:'Lưng xô',midback:'Lưng giữa',lowback:'Lưng dưới',traps:'Cầu vai',front_delt:'Vai trước',side_delt:'Vai giữa',rear_delt:'Vai sau',biceps:'Tay trước',brach:'Cẳng tay',tri_long:'Tay sau đầu dài',tri_lat:'Tay sau đầu ngoài',quads:'Đùi trước',quads2:'Đùi trước, mông',quads_iso:'Đùi trước cô lập',ham_hinge:'Đùi sau (gập hông)',ham_curl:'Đùi sau (gập gối)',glutes:'Mông',calves:'Bắp chân',abs_up:'Bụng trên',abs_low:'Bụng dưới',core:'Lõi, bụng chéo'};
-const POOL={chest_mid:['bench','dbpress','chestpress','smithbench','pushup'],chest_up:['incline','inclinebb','cablefly','dbfly','inclinemachine'],chest_iso:['pecdeck','cablefly','dbfly'],lats:['latpull','pullup','straightarm','cablepull1'],midback:['cablerow','machinerow','dbrow','bbrow','tbarrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp','frontraise','arnold'],side_delt:['lateral','cablelateral','uprightrow'],rear_delt:['facepull','reardelt','dbreverse'],biceps:['curl','inclinecurl','preacher','cablecurl','ezcurl'],brach:['hammer'],tri_long:['overhead','skull'],tri_lat:['pushdown','dip','kickback'],quads:['squat','hacksquat','legpress','gobletsquat','smithsquat'],quads2:['legpress','bulgarian','lunge','hacksquat','gobletsquat'],quads_iso:['legext'],ham_hinge:['rdl','dbrdl'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian','cablekick'],calves:['calf','seatedcalf','presscalf'],abs_up:['declinecrunch','cablecrunch'],abs_low:['kneeraise','legraise'],core:['plank','pallof','deadbug'],forearm:['wristcurl'],carry:['farmer'],quads_lt:['lunge','legpress','gobletsquat']};
+const POOL={chest_mid:['bench','dbpress','chestpress','smithbench','pushup'],chest_up:['incline','inclinebb','cablefly','dbfly','inclinemachine'],chest_iso:['pecdeck','cablefly','dbfly'],lats:['latpull','pullup','straightarm','cablepull1'],midback:['cablerow','machinerow','dbrow','bbrow','tbarrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp','frontraise','arnold'],side_delt:['lateral','cablelateral','uprightrow'],rear_delt:['facepull','reardelt','dbreverse'],biceps:['curl','inclinecurl','preacher','cablecurl','ezcurl'],brach:['hammer'],tri_long:['overhead','skull'],tri_lat:['pushdown','dip','kickback'],quads:['squat','hacksquat','legpress','gobletsquat','smithsquat'],quads2:['legpress','bulgarian','lunge','hacksquat','gobletsquat'],quads_iso:['legext'],ham_hinge:['rdl','dbrdl','backext','pullthrough'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian','cablekick'],calves:['calf','seatedcalf','presscalf'],abs_up:['declinecrunch','cablecrunch'],abs_low:['kneeraise','legraise'],core:['plank','pallof','deadbug'],forearm:['wristcurl'],carry:['farmer'],quads_lt:['lunge','legpress','gobletsquat']};
 const s=(g,o)=>({g,o:o||0});
 const TPL={
  FA:{n:'Toàn thân A',r:'Toàn thân',sl:[s('quads'),s('chest_mid'),s('lats'),s('ham_hinge'),s('side_delt'),s('tri_lat'),s('abs_up')]},
@@ -751,6 +755,7 @@ function restTxt(sec){return sec<120?sec+' giây':fmt(sec/60,1)+' phút'}
 function repsFor(e){const g=S.profile.goal;if(e.t==='core')return e.reps;return e.t==='c'?{giam_can:'8–12',recomp:'6–10',tang_co:'6–10'}[g]:{giam_can:'12–15',recomp:'10–15',tang_co:'8–12'}[g]}
 function repRange(r){const m=String(r).match(/(\d+)\D+(\d+)/);return m?[+m[1],+m[2]]:[8,12]}
 const EQ=[['latpull','Máy kéo xô'],['pullup','Xà đơn / máy hít xà trợ lực'],['hacksquat','Máy hack squat'],['pecdeck','Máy ép ngực'],['hipthrust','Ghế đẩy hông']];
+const REL={ham_hinge:['ham_curl','glutes'],ham_curl:['ham_hinge'],glutes:['ham_hinge'],quads:['quads2'],quads2:['quads','glutes'],quads_iso:['quads2'],chest_mid:['chest_up'],chest_up:['chest_mid','chest_iso'],chest_iso:['chest_up'],lats:['midback'],midback:['lats'],front_delt:['side_delt'],side_delt:['front_delt'],rear_delt:['midback'],biceps:['brach'],brach:['biceps'],tri_long:['tri_lat'],tri_lat:['tri_long'],abs_up:['abs_low','core'],abs_low:['abs_up','core'],core:['abs_up','abs_low'],calves:[]};
 function poolOf(g){const no=new Set(S.noEq||[]);let p=POOL[g].filter(x=>!no.has(x));
  if(g==='lats'&&p.length<2)p=p.concat(['dbrow','machinerow','cablerow'].filter(x=>!no.has(x)&&!p.includes(x))).slice(0,2);return p.length?p:POOL[g]}
 const isLeg=T=>/Chân/.test(T.r);
@@ -783,7 +788,7 @@ function session(key,dayIdx){
 }
 /* Starting weights: beginner-male working weight for 8–12 reps with 2–3 reps in reserve, as a fraction of bodyweight.
    k: d=dumbbell (per hand), b=barbell (total, incl. 20kg bar), m=machine/cable stack, a=assist (lower = harder) */
-const START={frontraise:[0.06,'d'],arnold:[0.09,'d'],uprightrow:[0.2,'m'],dbreverse:[0.04,'d'],dbfly:[0.08,'d'],smithbench:[0.35,'b'],inclinemachine:[0.3,'m'],straightarm:[0.15,'m'],cablepull1:[0.15,'m'],tbarrow:[0.3,'b'],cablecurl:[0.15,'m'],ezcurl:[0.25,'m'],skull:[0.18,'m'],kickback:[0.05,'d'],gobletsquat:[0.2,'d'],smithsquat:[0.45,'b'],dbrdl:[0.18,'d'],cablekick:[0.08,'m'],presscalf:[0.8,'m'],declinecrunch:[.07,'m'],wristcurl:[.06,'d'],squat:[.5,'b'],hacksquat:[.5,'m'],legpress:[1,'m'],bulgarian:[.1,'d'],lunge:[.1,'d'],legext:[.35,'m'],rdl:[.5,'b'],legcurl:[.25,'m'],seatedcurl:[.3,'m'],hipthrust:[.6,'b'],calf:[.5,'m'],seatedcalf:[.3,'m'],
+const START={pullthrough:[0.15,'m'],frontraise:[0.06,'d'],arnold:[0.09,'d'],uprightrow:[0.2,'m'],dbreverse:[0.04,'d'],dbfly:[0.08,'d'],smithbench:[0.35,'b'],inclinemachine:[0.3,'m'],straightarm:[0.15,'m'],cablepull1:[0.15,'m'],tbarrow:[0.3,'b'],cablecurl:[0.15,'m'],ezcurl:[0.25,'m'],skull:[0.18,'m'],kickback:[0.05,'d'],gobletsquat:[0.2,'d'],smithsquat:[0.45,'b'],dbrdl:[0.18,'d'],cablekick:[0.08,'m'],presscalf:[0.8,'m'],declinecrunch:[.07,'m'],wristcurl:[.06,'d'],squat:[.5,'b'],hacksquat:[.5,'m'],legpress:[1,'m'],bulgarian:[.1,'d'],lunge:[.1,'d'],legext:[.35,'m'],rdl:[.5,'b'],legcurl:[.25,'m'],seatedcurl:[.3,'m'],hipthrust:[.6,'b'],calf:[.5,'m'],seatedcalf:[.3,'m'],
  bench:[.45,'b'],dbpress:[.15,'d'],chestpress:[.4,'m'],incline:[.12,'d'],inclinebb:[.35,'b'],pecdeck:[.3,'m'],cablefly:[.08,'m'],
  latpull:[.45,'m'],pullup:[.55,'a'],cablerow:[.45,'m'],machinerow:[.4,'m'],dbrow:[.18,'d'],bbrow:[.4,'b'],shrug:[.2,'d'],
  ohp:[.1,'d'],machineohp:[.3,'m'],lateral:[.05,'d'],cablelateral:[.04,'m'],facepull:[.2,'m'],reardelt:[.15,'m'],
@@ -981,7 +986,7 @@ function groceries(){const agg={};weekPlans().forEach(M=>M.meals.forEach(m=>m.it
 
 /* ===================== VIEWS ===================== */
 let tab=(location.hash||'#today').slice(1);if(!['today','workout','meals','progress','profile'].includes(tab))tab='today';
-let selDay=dow(today()),selMealDay=dow(today()),mealView='plan',diaryDay=dow(today()),diarySlot=2,swapOpen=null,libQ='';const openEx=new Set(),openPanels=new Set(),openVid=new Set();
+let selDay=dow(today()),selMealDay=dow(today()),mealView='plan',diaryDay=dow(today()),diarySlot=2,swapOpen=null,swapPv=null,libQ='';const openEx=new Set(),openPanels=new Set(),openVid=new Set();
 let wiz=null;
 const ICON={
  today:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
@@ -1085,7 +1090,17 @@ function vWorkout(){
     <div class="ok"><h4>Chuẩn form</h4><ul>${it.e.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>
     <div class="bad"><h4>Lỗi thường gặp</h4><ul>${it.e.errs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>
     <div class="tip">${esc(it.e.tip)}</div>
-    ${alts.length?(swapOpen===it.slotKey?`<div class="alts"><span class="small muted">Đổi sang bài cùng nhóm ${esc(G[it.g].toLowerCase())} (giữ tới hết chu kỳ):</span>${alts.map(a=>`<button data-act="swap" data-k="${it.slotKey}" data-v="${a}">${esc(EX[a].n)}</button>`).join('')}<button class="ghost" data-act="swapClose">Huỷ</button></div>`:`<button class="${sg.stall?'primary':''}" data-act="swapOpen" data-k="${it.slotKey}">Đổi bài (máy bận, đau hoặc chững lại)</button>`):''}
+    ${(()=>{const same=poolOf(it.g).filter(x=>x!==it.id),rel=[...new Set((REL[it.g]||[]).flatMap(g=>poolOf(g)))].filter(x=>x!==it.id&&!same.includes(x)&&EX[x]);if(!same.length&&!rel.length)return '';
+     if(swapOpen!==it.slotKey)return `<button class="${sg.stall?'primary':''}" data-act="swapOpen" data-k="${it.slotKey}">Đổi bài (xem trước rồi mới đổi)</button>`;
+     const inS=id=>s.items.findIndex(o=>o.id===id&&o.slotKey!==it.slotKey),chip=a=>`<button class="chip ${swapPv===a?'on':''}" data-act="swapPv" data-k="${it.slotKey}" data-v="${a}">${esc(EX[a].n)}${inS(a)>=0?' ⚠':''}</button>`;
+     let pv='';if(swapPv&&EX[swapPv]){const e=EX[swapPv],j=inS(swapPv),other=!same.includes(swapPv),warn=[];
+      if(j>=0)warn.push(`Bài này đã có trong buổi (bài ${j+1}). Đổi sẽ bị trùng, app sẽ tự thay bài kia bằng bài khác cùng nhóm.`);
+      if(other)warn.push(`Khác kiểu chuyển động: bài này tập ${esc((G[Object.keys(POOL).find(g=>(REL[it.g]||[]).includes(g)&&POOL[g].includes(swapPv))]||e.m).toLowerCase())} thay vì ${esc(G[it.g].toLowerCase())}.`);
+      pv=`<div class="card" style="margin:0;padding:12px;display:flex;flex-direction:column;gap:8px"><div class="demo">${poseSVG(e.pose)}<div style="display:flex;flex-direction:column;gap:6px"><b>${esc(e.n)}</b><span class="small muted">Cơ chính: ${esc(e.m)}</span><a class="small" href="${ytLink(e.yt)}" target="_blank" rel="noopener">▶ Xem video hướng dẫn</a></div></div>
+       ${warn.map(w=>`<div class="banner warn small">${w}</div>`).join('')}
+       <div class="ok"><h4>Cách làm</h4><ul>${e.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>${e.errs&&e.errs.length?`<div class="bad"><h4>Tránh</h4><ul>${e.errs.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}${e.tip?`<div class="tip">${esc(e.tip)}</div>`:''}
+       <div class="row" style="gap:8px"><button class="primary" style="flex:1" data-act="swap" data-k="${it.slotKey}" data-v="${swapPv}">Đổi sang bài này</button><button class="ghost" data-act="swapPv" data-k="${it.slotKey}" data-v="">Đóng</button></div></div>`}
+     return `<div class="alts"><span class="small muted">Chạm vào bài để xem trước. Đổi xong giữ tới hết chu kỳ.</span>${same.length?`<span class="small"><b>Cùng kiểu chuyển động</b></span><div class="chips">${same.map(chip).join('')}</div>`:''}${rel.length?`<span class="small"><b>Cùng vùng cơ, kiểu khác</b></span><div class="chips">${rel.map(chip).join('')}</div>`:''}${pv}<button class="ghost" data-act="swapClose">Huỷ</button></div>`})()}
    </div></details>`}).join('');
   body=`<div class="card"><div class="row between"><h2>${DAYL[selDay]} · ${dm(date)}</h2><span class="small muted">${doneN}/${s.items.length} bài · ≈ ${s.est} phút</span></div><h3>${esc(s.name)}</h3>
   <div class="tags">${s.groups.map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
@@ -1493,9 +1508,10 @@ document.addEventListener('click',e=>{
  case 'cool1':runQueue(strQueue([b.dataset.v]));return;
  case 'vid':openVid.has(b.dataset.k)?openVid.delete(b.dataset.k):openVid.add(b.dataset.k);break;
  case 'dmode':case 'wmode':S.wmode=b.dataset.v;save();if(act==='dmode'){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));window.__dupd&&window.__dupd();return}break;
- case 'swapOpen':swapOpen=b.dataset.k;break;
- case 'swapClose':swapOpen=null;break;
- case 'swap':{const ci=cycleInfo();S.swaps[ci.no]=S.swaps[ci.no]||{};S.swaps[ci.no][b.dataset.k]=b.dataset.v;swapOpen=null;save();toast('Đã đổi bài, giữ tới hết chu kỳ');break}
+ case 'swapOpen':swapOpen=b.dataset.k;swapPv=null;break;
+ case 'swapPv':swapOpen=b.dataset.k;swapPv=b.dataset.v||null;break;
+ case 'swapClose':swapOpen=null;swapPv=null;break;
+ case 'swap':{const ci=cycleInfo();S.swaps[ci.no]=S.swaps[ci.no]||{};S.swaps[ci.no][b.dataset.k]=b.dataset.v;swapOpen=null;swapPv=null;save();toast('Đã đổi bài, giữ tới hết chu kỳ');break}
  case 'reroll':{const k=b.dataset.k;S.reroll[k]=(S.reroll[k]||0)+1;if(b.dataset.n){S.rej=S.rej||{};S.rej[b.dataset.n]=Math.min(9,(S.rej[b.dataset.n]||0)+1)}save();break}
  case 'copyPlan':{const i=+b.dataset.i,M=menu(i),d=iso(dayDate(i));S.planned=S.planned||{};S.planned[d]=[...new Set(M.meals.flatMap(m=>m.items.filter(x=>FMAP[x.n]&&x.role!=='oil').map(x=>x.n)))];S.diary[d]=(S.diary[d]||[]).concat(M.meals.flatMap(m=>m.items.filter(x=>FMAP[x.n]).map(x=>({s:m.ds==null?3:m.ds,n:x.n,qty:x.qty}))));save();mealView='diary';diaryDay=i;toast('Đã chép vào nhật ký. Sửa lại theo những gì bạn thật sự ăn.');break}
  case 'ddel':{const L=S.diary[b.dataset.d];if(L){L.splice(+b.dataset.i,1);save()}break}
