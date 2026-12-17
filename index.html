@@ -719,7 +719,7 @@ function addWeight(dStr,kg){S.weights=S.weights.filter(x=>x.d!==dStr);S.weights.
 
 /* ===================== WORKOUT ENGINE ===================== */
 function cycleLen(){return S.cycleWeeks||(S.profile.exp==='adv'?3:4)}
-function cycleInfo(){const w=Math.max(0,Math.floor(daysBetween(parseIso(S.planStart),monday(today()))/7));const L=cycleLen();return {no:Math.floor(w/L),week:w%L+1,len:L}}
+function cycleInfo(){const w=Math.max(0,Math.floor(daysBetween(parseIso(S.planStart),parseIso(weekKey()))/7));const L=cycleLen();return {no:Math.floor(w/L),week:w%L+1,len:L}}
 function wkO(){S.wk=S.wk||{};return S.wk[weekKey()]||null}
 function weekDays(){const o=wkO();return [...((o&&o.days)||S.days)].sort((a,b)=>a-b)}
 function splitKeys(){const days=weekDays();return SPLITS[S.days.length]||SPLITS[days.length]||[]}
@@ -1073,7 +1073,17 @@ function lightCard(day,date){const L=lightOf(date,day),P=LIGHT[L.t];
   ${it.cue?`<div class="small">${esc(it.cue)}</div>`:''}${it.ids?`<div class="small">${it.ids.map(x=>esc(STR[x].n)).join(' · ')}</div>`:''}
   <div class="row" style="gap:8px;flex-wrap:wrap">${it.sec?`<button class="ghost sm" data-act="ltTimer" data-v="${it.sec}" data-n="${esc(it.n)}">Hẹn giờ ${it.sec} giây</button>`:''}${it.ids?`<button class="ghost sm" data-act="coolAll" data-v="${it.ids.join(',')}">Bắt đầu giãn cơ</button>`:''}${it.q?`<a class="small" href="${yts(it.q)}" target="_blank" rel="noopener">Xem video</a>`:''}</div></div></div>`}).join('')}</div>
  <div class="small ${dn===n?'':'muted'}" ${dn===n?'style="color:var(--good)"':''}>${dn===n?`Xong buổi nhẹ. Đã đốt thêm khoảng ${lightKcal(L,1)} kcal.`:`Đã xong ${dn}/${n}${dn?` · khoảng ${lightKcal(L,1)} kcal`:''}.`} Thực đơn không cộng thêm phần này, vì mức calo mục tiêu đã tính cả vận động nhẹ hằng ngày.</div></div>`}
-function vWorkout(){
+let woWk=null;
+function woOff(wk){return Math.round((parseIso(wk)-monday(today()))/6048e5)}
+function woLbl(off){return off===0?'Tuần này':off===1?'Tuần sau':off===-1?'Tuần trước':off>0?`${off} tuần nữa`:`${-off} tuần trước`}
+function woNav(){const wk=woWk||curWk(),a=parseIso(wk),e=new Date(a);e.setDate(e.getDate()+6);const off=woOff(wk);
+ const rows=[0,1,2,3].map(i=>{const x=new Date(monday(today()));x.setDate(x.getDate()+7*(off+i));const k=iso(x);return withWeek(k,()=>{const pm=planMap(),ci=cycleInfo(),o=wkO(),ch=o&&(o.days||o.tpl||Object.keys(o.tt||{}).length);
+  return `<button class="ghost" style="text-align:left;display:flex;flex-direction:column;gap:2px;align-items:stretch${k===wk?';border-color:var(--accent)':''}" data-act="woGo" data-v="${k}"><span class="row between"><b>${woLbl(off+i)} · ${dm(k)}</b><span class="small muted">Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}${ci.week===1&&ci.no>0?' · đổi bài mới':''}${ch?' · đã chỉnh':''}</span></span><span class="small" style="color:var(--ink);font-weight:400">${Object.keys(pm).sort((p,q)=>p-q).map(d=>`${DAYN[d]} ${esc(TPL[pm[d]].n)}`).join(' · ')||'Không có buổi'}</span></button>`})}).join('');
+ return `<div class="card wknav"><div class="row between" style="gap:8px"><button class="ghost" data-act="wowk" data-v="-1" aria-label="Tuần trước" ${off<=-4?'disabled':''}>‹</button><span style="text-align:center"><b>${woLbl(off)}</b><br><span class="small muted">${dm(wk)} – ${dm(iso(e))}/${e.getFullYear()}</span></span><button class="ghost" data-act="wowk" data-v="1" aria-label="Tuần sau" ${off>=12?'disabled':''}>›</button></div>
+ <details data-panel="wo4" ${openPanels.has('wo4')?'open':''}><summary class="plain small" style="color:var(--accent);margin-top:8px">Xem nhanh 4 tuần ${off===0?'tới':'từ tuần này'}</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${rows}</div></details>
+ ${off!==0?`<button class="ghost sm" data-act="wowkNow">Về tuần này</button>`:''}</div>`}
+function vWorkout(){return withWeek(woWk,vWorkout0)}
+function vWorkout0(){
  const pm=planMap(),key=pm[selDay],date=iso(dayDate(selDay)),ci=cycleInfo();
  let body;
  if(!key){body=lightCard(selDay,date)}
@@ -1110,7 +1120,7 @@ function vWorkout(){
   ${reviewCard(s,date)}
   <div class="card"><h2>Kết thúc buổi</h2><div>${esc(s.cardio)}</div></div>
   ${coolCard(s)}`}
- return `${scheduleCard()}<div class="banner info small"><b>Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}</b>${ci.week===ci.len?'Tuần cuối chu kỳ: cố phá kỷ lục cũ. Tuần sau app tự đổi sang biến thể mới cho từng nhóm cơ.':`Giữ nguyên bài tập thêm ${ci.len-ci.week} tuần để tăng tạ đều, sau đó app tự đổi bài.`}</div>${dayStrip(selDay,'selDay','train')}${dayCtl(selDay,'train')}${body}`;
+ return `${scheduleCard()}${woNav()}<div class="banner info small"><b>Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}</b>${ci.week===ci.len?'Tuần cuối chu kỳ: cố phá kỷ lục cũ. Tuần sau app tự đổi sang biến thể mới cho từng nhóm cơ.':`Giữ nguyên bài tập thêm ${ci.len-ci.week} tuần để tăng tạ đều, sau đó app tự đổi bài.`}</div>${dayStrip(selDay,'selDay','train')}${dayCtl(selDay,'train')}${body}`;
 }
 function coolCard(s){const C=stretches(s);
  return `<div class="card"><div class="row between"><h2>Giãn cơ sau tập</h2><span class="small muted">≈ ${C.min} phút</span></div>
@@ -1463,9 +1473,12 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-day],a[data-mv]');if(a){if(a.dataset.day)selDay=+a.dataset.day;if(a.dataset.mv){mealView=a.dataset.mv;diaryDay=dow(today())}}
  const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
  const prof=()=>{const f=document.querySelector('form[data-form="profile"],form[data-form="wiz0"]');return f};
- const W0=_wkOv;if(b.dataset.w)_wkOv=b.dataset.w;
+ const W0=_wkOv;if(b.dataset.w)_wkOv=b.dataset.w;else if(tab==='workout'&&woWk)_wkOv=woWk;
  try{switch(act){
  case 'selDay':selDay=+b.dataset.i;swapOpen=null;break;
+ case 'wowk':{const x=parseIso(woWk||curWk());x.setDate(x.getDate()+7*(+b.dataset.v));const k=iso(x);woWk=k===curWk()?null:k;swapOpen=null;break}
+ case 'wowkNow':woWk=null;selDay=dow(today());swapOpen=null;break;
+ case 'woGo':{const k=b.dataset.v;woWk=k===curWk()?null:k;swapOpen=null;break}
  case 'selMeal':selMealDay=+b.dataset.i;break;
  case 'mvDiary':mealView='diary';diaryDay=+b.dataset.i;window.scrollTo(0,0);break;
  case 'mwk':{const x=parseIso(mealWk||curWk());x.setDate(x.getDate()+7*(+b.dataset.v));const k=iso(x);mealWk=k===curWk()?null:k;calM=null;break}
