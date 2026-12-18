@@ -1205,8 +1205,9 @@ function foodCat(f){const n=f.n;if(EUSET.has(n))return 7;
  if(R.veg.includes(n)||/Rau|Cải|Cà Chua|Cà rốt|Dưa Chuột|Nấm|Ớt|Củ Cải|Quả bí|kimchi|Giá|Măng|bí xanh|mồng tơi|Đậu bắp/i.test(n))return 2;
  if(f.k>0&&f.p*4/f.k>=0.4)return 0;
  if(f.k>0&&f.c*4/f.k>=0.4)return 1;return 6}
+function fMatch(name,q){if(!q)return true;const n=strip(name.toLowerCase());if(n.includes(q))return true;if(n.replace(/\s+/g,'').includes(q.replace(/\s+/g,'')))return true;const ws=q.split(/\s+/).filter(Boolean);return ws.length>1&&ws.every(w=>n.includes(w))}
 function cbxRender(inp){const box=document.getElementById(inp.getAttribute('aria-controls'));if(!box)return;const q=strip(inp.value.trim().toLowerCase());
- const list=FOODS.filter(f=>!q||strip(f.n.toLowerCase()).includes(q));
+ const list=FOODS.filter(f=>fMatch(f.n,q));
  if(!list.length){box.innerHTML=`<div class="cbx-empty small muted">Chưa có "${esc(inp.value)}" trong danh sách.${inp.id==='dfood'?' Thêm món mới ở Thư viện.':' Bấm Thêm để loại theo từ khoá này.'}</div>`}
  else{const groups=FCATS.map(()=>[]);list.forEach(f=>groups[foodCat(f)].push(f));
   box.innerHTML=[0,1,2,3,4,7,5,6].map(i=>[groups[i],i]).map(([g,i])=>g.length?`<div class="cbx-h">${FCATS[i]} <span>${g.length}</span></div>`+g.sort((a,b)=>a.n.localeCompare(b.n,'vi')).map(f=>`<button type="button" role="option" class="cbx-o" data-pick="${esc(f.n)}"><span>${esc(f.n)}</span><small>${fmt(f.k,0)} kcal/${f.u==='g'?fmt(f.g,0)+'g':esc(f.u)}</small></button>`).join(''):'').join('')}
@@ -1299,7 +1300,7 @@ function vLib(){
   <label class="f">Số liệu trên là của<select id="fst"><option value="">Món ăn liền (không cần quy đổi)</option><option value="raw">Thịt, cá còn sống</option><option value="cooked">Thịt, cá đã nấu chín</option></select></label>
   <div class="small muted">Calo tự tính: đạm × 4 + tinh bột × 4 + béo × 9. Thịt, cá được quy đổi sống và chín theo tỉ lệ hao hụt khoảng 28%.</div><button class="primary" type="submit">Lưu món</button></form>`;
 }
-function libList(){const q=strip(libQ.toLowerCase().trim());const L=FOODS.filter(f=>!q||strip(f.n.toLowerCase()).includes(q)).slice(0,80);return L.map(f=>`<div class="r"><span><b>${esc(f.n)}</b> ${f.src==='me'?'<span class="tag acc">Bạn thêm</span>':''}${ck(f)?`<span class="tag">số liệu ${ck(f).st==='raw'?'sống':'chín'}</span>`:''}<br><small>${f.u==='g'?fmt(f.g,0)+'g':'1 '+esc(f.u)} · Đ ${fmt(f.p)} · TB ${fmt(f.c)} · B ${fmt(f.f)}</small></span><span class="row" style="gap:4px"><b class="num">${fmt(f.k,0)}</b>${f.src==='me'?`<button class="ghost sm" data-act="fdel" data-v="${esc(f.n)}">Xoá</button>`:''}</span></div>`).join('')||'<div class="muted small">Không tìm thấy. Thêm món mới ở dưới.</div>'}
+function libList(){const q=strip(libQ.toLowerCase().trim());const L=FOODS.filter(f=>fMatch(f.n,q)).slice(0,80);return L.map(f=>`<div class="r"><span><b>${esc(f.n)}</b> ${f.src==='me'?'<span class="tag acc">Bạn thêm</span>':''}${ck(f)?`<span class="tag">số liệu ${ck(f).st==='raw'?'sống':'chín'}</span>`:''}<br><small>${f.u==='g'?fmt(f.g,0)+'g':'1 '+esc(f.u)} · Đ ${fmt(f.p)} · TB ${fmt(f.c)} · B ${fmt(f.f)}</small></span><span class="row" style="gap:4px"><b class="num">${fmt(f.k,0)}</b>${f.src==='me'?`<button class="ghost sm" data-act="fdel" data-v="${esc(f.n)}">Xoá</button>`:''}</span></div>`).join('')||'<div class="muted small">Không tìm thấy. Thêm món mới ở dưới.</div>'}
 let mealWk=null,calOpen=false,calM=null;
 const MON=['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
 function selMealDate(){return iso(withWeek(mealWk,()=>dayDate(selMealDay)))}
