@@ -702,8 +702,14 @@ function calc(){
  let pg,fg,cg;
  if(p.macro==='custom'){const [a,b,c]=p.pct;const t=a+b+c||100;pg=Math.round(kcal*a/t/4);cg=Math.round(kcal*b/t/4);fg=Math.round(kcal*c/t/9)}
  else{pg=Math.round(w*G2.prot);fg=Math.round(Math.max(kcal*0.25/9,w*0.8));cg=Math.max(0,Math.round((kcal-pg*4-fg*9)/4))}
- return {w,bmr:Math.round(bmr),tdee:Math.round(tdee),base:Math.round(base),kcal,p:pg,c:cg,f:fg,floored:kcal===floor&&base+S.kcalOffset<floor};
+ return {w,bmr:Math.round(bmr),tdee:Math.round(tdee),base:Math.round(base),kcal,p:pg,c:cg,f:fg,floor,floored:kcal===floor&&base+S.kcalOffset<floor};
 }
+/* Calorie cycling: training days get more carbs, rest days less; weekly total stays the same. Protein and fat unchanged. */
+const kcalCyc=()=>S.kcalCycle!==false;
+function cycSplit(){const pm=planMap(),nT=Object.keys(pm).length,nR=7-nT;if(!kcalCyc()||!nT||!nR)return {up:0,dn:0,pm};return {up:Math.round(200*nR/7/10)*10,dn:Math.round(200*nT/7/10)*10,pm}}
+function calcFor(day){const B=calc(),C=cycSplit(),tr=C.pm[day]!==undefined;let k=B.kcal+(tr?C.up:-C.dn);k=Math.max(B.floor,k);const dl=k-B.kcal;
+ return Object.assign({},B,{kcal:k,c:Math.max(0,B.c+Math.round(dl/4)),avg:B.kcal,delta:dl,train:tr})}
+function calcDate(ds){const x=parseIso(ds);return withWeek(iso(monday(x)),()=>calcFor(dow(x)))}
 /* Trend: least-squares slope over weigh-ins in the last 35 days (needs >=3 entries spanning >=13 days) */
 function trend(){const last=S.weights[S.weights.length-1];if(!last)return null;const end=parseIso(last.d);const W=S.weights.filter(x=>daysBetween(parseIso(x.d),end)<=35);if(W.length<3)return null;const xs=W.map(x=>daysBetween(end,parseIso(x.d))),ys=W.map(x=>x.kg);const span=Math.max(...xs)-Math.min(...xs);if(span<13)return null;const mx=xs.reduce((a,b)=>a+b)/xs.length,my=ys.reduce((a,b)=>a+b)/ys.length;let nu=0,de=0;xs.forEach((x,i)=>{nu+=(x-mx)*(ys[i]-my);de+=(x-mx)**2});const slope=nu/de;const perWeek=slope*7;return {perWeek,pct:perWeek/my*100,n:W.length,avg:my}}
 function autoAdjust(dStr){
@@ -913,7 +919,7 @@ function fixOn(train,tt){const m=S.profile.fixB||'train';return m==='all'||(m===
 function fixItems(){return (S.profile.fixItems||FIXB).filter(x=>FMAP[x[0]])}
 function fruitFor(day,j,list,bump){if(!list.length)return null;const wk=hash(weekKey())%list.length;return list[(wk+day*3+j*7+(bump||0))%list.length]}
 function menu(day){
- const T=calc(),ts=exTerms(),ok=n=>FMAP[n]&&!blocked(FMAP[n],ts),wk=weekKey(),pm=planMap(),train=pm[day]!==undefined;
+ const T=calcFor(day),ts=exTerms(),ok=n=>FMAP[n]&&!blocked(FMAP[n],ts),wk=weekKey(),pm=planMap(),train=pm[day]!==undefined;
  const L={};for(const k in R)L[k]=R[k].filter(ok);
  if(S.profile.who==='sv'){const c=L.prot.filter(x=>CHEAP.includes(x));if(c.length>=3)L.prot=c}
  const H=habits(),learned=[];
@@ -1010,13 +1016,13 @@ function weighCard(){
  <form class="grid2" style="grid-template-columns:1fr auto;align-items:end" data-form="weigh"><label class="f">Cân nặng (kg)<input id="wq" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" placeholder="${fmt(latestW())}" required></label><button class="primary" type="submit">Lưu</button></form></div>`;
 }
 function vToday(){
- const T=calc(),d=dow(today()),pm=planMap(),key=pm[d],eaten=diaryTotals(iso(today())),ci=cycleInfo();
+ const d=dow(today()),T=calcFor(d),pm=planMap(),key=pm[d],eaten=diaryTotals(iso(today())),ci=cycleInfo();
  let w='';
  if(key){const s=session(key,d);w=`<div class="card"><div class="row between"><h2>Buổi tập hôm nay</h2><span class="small muted">≈ ${s.est} phút</span></div><h3>${esc(s.name)}</h3><ol class="list-plain">${s.items.map(it=>`<li>${esc(it.e.n)} <span class="muted small">· ${it.sets} × ${esc(it.reps)}</span></li>`).join('')}</ol><a class="btn primary" href="#workout" data-day="${d}">Bắt đầu tập</a></div>`}
  else{const next=[1,2,3,4,5,6].map(i=>(d+i)%7).find(x=>pm[x]!==undefined);const LT=lightOf(iso(today()),d),LP=LIGHT[LT.t];w=`<div class="card"><h2>Hôm nay</h2><h3>Ngày nghỉ, hồi phục</h3><ul class="list-plain">${LP?`<li>${esc(LP.n)} (${LT.done.length}/${LP.items.length} phần) · <a href="#workout">Mở buổi tập nhẹ</a></li>`:`<li>${S.profile.goal==='giam_can'?'Đi bộ 8.000–10.000 bước':'Đi bộ nhẹ 20–30 phút'}</li>`}<li>Ngủ đủ 7–9 tiếng</li><li>Vẫn ăn đủ đạm: ${T.p}g</li></ul>${next!==undefined?`<div class="small muted">Buổi tiếp theo: ${DAYL[next]}, ${esc(TPL[pm[next]].n)}</div>`:''}</div>`}
  const logged=eaten.k>0;
  return `${weighCard()}
- <div class="card"><div class="row between"><h2>${logged?'Đã ăn hôm nay':'Mục tiêu mỗi ngày'}</h2><span class="small muted">${esc(GOALS[S.profile.goal].n)}</span></div>
+ <div class="card"><div class="row between"><h2>${logged?'Đã ăn hôm nay':T.delta?(T.train?'Mục tiêu hôm nay (ngày tập)':'Mục tiêu hôm nay (ngày nghỉ)'):'Mục tiêu mỗi ngày'}</h2><span class="small muted">${esc(GOALS[S.profile.goal].n)}</span></div>
   <div class="row" style="align-items:baseline;gap:6px"><span class="num big">${fmt(logged?eaten.k:T.kcal,0)}</span><span class="muted">${logged?`/ ${fmt(T.kcal,0)} kcal`:'kcal'}</span></div>
   ${macroBlock(T,logged?eaten:null)}
   <div class="small muted">${logged?`Còn ${fmt(Math.max(0,T.kcal-eaten.k),0)} kcal, ${Math.max(0,Math.round(T.p-eaten.p))}g đạm.`:`Tiêu hao (TDEE) ${fmt(T.tdee,0)} kcal${S.kcalOffset?` · đã tự chỉnh ${S.kcalOffset>0?'+':''}${S.kcalOffset} kcal`:''}`}</div>
@@ -1222,8 +1228,8 @@ function exclCard(){
 }
 function itemRow(i,actHtml){return `<div class="item"><span class="nm">${esc(i.n)}${i.how?`<small class="how">${esc(i.how)}</small>`:''}</span><span class="am">${esc(i.amt)}${i.k?` · Đ ${Math.round(i.p)}g · TB ${Math.round(i.c)}g · B ${Math.round(i.f)}g`:''}</span><span class="kc">${Math.round(i.k)}<small>kcal</small></span><span class="act">${actHtml||''}</span></div>`}
 function wmodeCard(){return `<div class="card" style="gap:8px"><div class="row between"><h2>Cân thức ăn khi</h2></div><div class="seg"><button class="${S.wmode!=='raw'?'on':''}" data-act="wmode" data-v="cooked">Đã nấu chín</button><button class="${S.wmode==='raw'?'on':''}" data-act="wmode" data-v="raw">Còn sống</button></div><div class="small muted">Thịt, cá, cơm hiện cả 2 số. Thịt mất khoảng 25–30% trọng lượng khi nấu, 100g gạo nấu thành khoảng 250g cơm.</div></div>`}
-function weekSum(){const T=calc(),days=[];for(let i=7;i>=1;i--){const d=new Date(today());d.setDate(d.getDate()-i);const ds=iso(d);if((S.diary[ds]||[]).length)days.push(ds)}
- if(!days.length)return null;const tt=days.map(diaryTotals),k=tt.reduce((a,x)=>a+x.k,0)/days.length,pr=tt.reduce((a,x)=>a+x.p,0)/days.length;return {n:days.length,k,p:pr,dk:k-T.kcal,pct:(k-T.kcal)/T.kcal*100,dp:pr-T.p,T}}
+function weekSum(){let T=calc(),days=[];for(let i=7;i>=1;i--){const d=new Date(today());d.setDate(d.getDate()-i);const ds=iso(d);if((S.diary[ds]||[]).length)days.push(ds)}
+ if(!days.length)return null;T=Object.assign({},T,{kcal:days.map(d=>calcDate(d).kcal).reduce((a,b)=>a+b,0)/days.length});const tt=days.map(diaryTotals),k=tt.reduce((a,x)=>a+x.k,0)/days.length,pr=tt.reduce((a,x)=>a+x.p,0)/days.length;return {n:days.length,k,p:pr,dk:k-T.kcal,pct:(k-T.kcal)/T.kcal*100,dp:pr-T.p,T}}
 function habitCard(){const H=habits(),W=weekSum(),pk='habit';const tips=[];
  if(W){if(W.pct<-10)tips.push(`Trung bình thiếu ${fmt(-W.dk,0)} kcal/ngày. ${H.skip.has(0)?'Bạn hay bỏ bữa sáng nên thực đơn đã dồn sang bữa trưa và tối, cố ăn hết phần đó.':'Thêm 1 bữa phụ (chuối và sữa chua) hoặc thêm nửa chén cơm vào mỗi bữa chính.'}`);
   else if(W.pct>10)tips.push(`Trung bình dư ${fmt(W.dk,0)} kcal/ngày. Bớt đồ chiên, nước ngọt và đồ ăn vặt trước, giữ nguyên phần thịt cá.`);
@@ -1236,7 +1242,7 @@ function habitCard(){const H=habits(),W=weekSum(),pk='habit';const tips=[];
  return `<details class="card" data-panel="${pk}" ${openPanels.has(pk)?'open':''}><summary class="plain row between"><span><h2 style="display:inline">Thói quen ăn uống</h2><br><span class="small">${head}</span></span><span class="muted">Xem</span></summary>
  <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
  ${W?`<div class="stats"><div class="stat"><span class="l">Ngày có ghi</span><span class="v num">${W.n}/7</span></div><div class="stat"><span class="l">Calo TB</span><span class="v num" style="color:var(${Math.abs(W.pct)<=10?'--good':'--warn'})">${fmt(W.k,0)}</span></div><div class="stat"><span class="l">Đạm TB</span><span class="v num" style="color:var(${W.dp>=-W.T.p*0.1?'--good':'--warn'})">${fmt(W.p,0)}g</span></div></div>
- <div class="small muted">Mục tiêu ${fmt(W.T.kcal,0)} kcal và ${fmt(W.T.p,0)}g đạm mỗi ngày.</div>${tips.slice(0,2).map(t=>`<div class="tip small">${t}</div>`).join('')}`:''}
+ <div class="small muted">Mục tiêu ${fmt(W.T.kcal,0)} kcal (trung bình các ngày đã ghi) và ${fmt(W.T.p,0)}g đạm mỗi ngày.</div>${tips.slice(0,2).map(t=>`<div class="tip small">${t}</div>`).join('')}`:''}
  <div><b class="small">Thực đơn học từ nhật ký</b>${S.learn===false?`<div class="small muted">Đang tắt. Thực đơn dùng mặc định.</div>`:H.on?`<div class="small muted">Đang học từ ${H.n} ngày ghi trong 4 tuần gần nhất.</div><ul class="small" style="margin:6px 0 0 18px;padding:0">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<div class="small muted">Cần thêm ${H.need} ngày ghi nhật ký nữa để thực đơn tự điều chỉnh. Cách nhanh: bấm "Chép thực đơn này vào nhật ký" rồi sửa theo những gì bạn thật sự ăn.</div>`}</div>
  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="ghost sm" data-act="learnTog">${S.learn===false?'Bật học thói quen':'Tắt học thói quen'}</button>${S.learn!==false&&(Object.keys(S.rej||{}).length||Object.keys(S.planned||{}).length)?`<button class="ghost sm" data-act="learnReset">Xoá dữ liệu đã học</button>`:''}</div>
  </div></details>`}
@@ -1245,6 +1251,7 @@ function vPlan(){
  return `${habitCard()}${exclCard()}${wmodeCard()}${dayStrip(selMealDay,'selMeal','date')}
  <div class="card"><div class="row between"><h2>${DAYL[selMealDay]} ${dm(iso(dayDate(selMealDay)))} · ${M.train?'ngày tập':'ngày nghỉ'}</h2><span><span class="num" style="font-size:20px">${fmt(tot.k,0)}</span><span class="muted small"> / ${fmt(T.kcal,0)} kcal</span></span></div>
   ${macroBlock(T,tot)}
+  ${T.delta?`<div class="small" style="color:var(--good)">${T.train?`Ngày tập: +${T.delta} kcal so với mức trung bình ${fmt(T.avg,0)}, thêm tinh bột.`:`Ngày nghỉ: ${T.delta} kcal so với mức trung bình ${fmt(T.avg,0)}, bớt tinh bột, giữ nguyên đạm.`}</div>`:''}
   <div class="small muted">${esc(WHO[M.who]?WHO[M.who].n:'')}${M.train&&M.tt?` · tập ${esc(TT[M.tt].n.toLowerCase())}`:''}. ${M.train?'Bữa trước tập nhiều tinh bột, ít béo. Bữa sau tập nhiều đạm và tinh bột.':'Ngày nghỉ chia đều các bữa.'} <a href="#profile">Đổi trong Hồ sơ</a></div>
   ${M.H&&M.H.on&&(M.skipped.length||M.carbCap||M.H.like.size||M.H.avoid.size)?`<div class="small" style="color:var(--good)">Đã điều chỉnh theo thói quen ăn của bạn${M.skipped.length?`: bỏ ${M.skipped.join(', ')}, calo dồn sang bữa khác`:''}${M.carbCap?`${M.skipped.length?';':':'} phần cơm theo lượng bạn quen ăn`:''}.</div>`:''}
   ${(()=>{const d=iso(dayDate(selMealDay)),L=S.diary[d]||[];return L.length?`<div class="banner info small"><div>Bạn đã ${d>iso(today())?'tự lên':'ghi'} ${L.length} món cho ngày này (${fmt(diaryTotals(d).k,0)} kcal). Gợi ý bên dưới chỉ để tham khảo.</div><button class="sm" data-act="mvDiary" data-i="${selMealDay}">Xem món của bạn</button></div>`:''})()}
@@ -1257,10 +1264,10 @@ function vPlan(){
 }
 function ownWeek(){const T=calc(),td=iso(today());const rows=[0,1,2,3,4,5,6].map(i=>{const d=iso(dayDate(i)),L=S.diary[d]||[];const k=diaryTotals(d).k;
   const meals=SLOTS.map((nm,si)=>{const its=L.filter(x=>x.s===si);return its.length?`<div class="small"><b>${nm}:</b> ${its.map(x=>esc(x.n)).join(', ')}</div>`:''}).join('');
-  return `<button class="ownd ${i===diaryDay?'sel':''}" data-act="selDiary" data-i="${i}"><span class="row between" style="width:100%"><b>${DAYL[i]} ${dm(d)}${d===td?' · hôm nay':''}</b><span class="small ${L.length?'':'muted'}">${L.length?`${fmt(k,0)} / ${fmt(T.kcal,0)} kcal`:'Chưa có món'}</span></span>${meals}</button>`}).join('');
+  return `<button class="ownd ${i===diaryDay?'sel':''}" data-act="selDiary" data-i="${i}"><span class="row between" style="width:100%"><b>${DAYL[i]} ${dm(d)}${d===td?' · hôm nay':''}</b><span class="small ${L.length?'':'muted'}">${L.length?`${fmt(k,0)} / ${fmt(calcFor(i).kcal,0)} kcal`:'Chưa có món'}</span></span>${meals}</button>`}).join('');
  return `<div class="card"><h2>Danh sách món cả tuần</h2><div class="small muted">Các món bạn đã ghi hoặc tự lên cho từng ngày trong tuần đang chọn. Chạm vào một ngày để sửa.</div><div class="ownw">${rows}</div></div>`}
 function vDiary(){
- const d=iso(dayDate(diaryDay)),L=S.diary[d]||[],T=calc(),tot=diaryTotals(d),fut=d>iso(today());
+ const d=iso(dayDate(diaryDay)),L=S.diary[d]||[],T=calcFor(diaryDay),tot=diaryTotals(d),fut=d>iso(today());
  return `${dayStrip(diaryDay,'selDiary','date')}
  <div class="card"><div class="row between"><h2>${fut?'Thực đơn tự lên':'Nhật ký'} ${DAYL[diaryDay].toLowerCase()} ${dm(d)}</h2><span><span class="num" style="font-size:20px">${fmt(tot.k,0)}</span><span class="muted small"> / ${fmt(T.kcal,0)} kcal</span></span></div>${macroBlock(T,tot)}
   <div class="small muted">Còn ${fmt(Math.max(0,T.kcal-tot.k),0)} kcal · ${Math.max(0,Math.round(T.p-tot.p))}g đạm · ${Math.max(0,Math.round(T.c-tot.c))}g tinh bột · ${Math.max(0,Math.round(T.f-tot.f))}g chất béo</div></div>
@@ -1372,11 +1379,11 @@ function volumeCard(){const st=weekStats();const k=weekKey();const wks=[];for(le
  return `<div class="card"><div class="row between"><h2>Khối lượng tập mỗi tuần</h2>${prev&&cur?`<span class="small ${cur>=prev?'up':'down'}">${cur>=prev?'+':''}${Math.round((cur/prev-1)*100)}% so với tuần trước</span>`:''}</div>
  ${barChart(bars,{k:1,every:3,label:'Khối lượng tập theo tuần',empty:'Chưa có buổi tập nào được ghi.'})}<div class="small muted">Tổng kg × số lần của các bài có tạ trong tuần, 12 tuần gần nhất. Tuần này: ${fmt(cur,0)} kg, ${sets[sets.length-1]} hiệp. Tăng đều 5–10% mỗi tuần là tốt, tuần nghỉ giảm tải thì thấp hơn.</div></div>`}
 function kcalCard(){const T=calc(),days=[];for(let i=13;i>=0;i--){const d=new Date(today());d.setDate(d.getDate()-i);days.push(iso(d))}
- const bars=days.map(d=>({lab:String(parseIso(d).getDate()),v:(S.diary[d]||[]).length?Math.round(diaryTotals(d).k):0}));const logged=bars.filter(b=>b.v);
- const avg=logged.length?Math.round(logged.reduce((a,b)=>a+b.v,0)/logged.length):0,okN=logged.filter(b=>Math.abs(b.v/T.kcal-1)<=0.1).length;
+ const bars=days.map(d=>({lab:String(parseIso(d).getDate()),d,v:(S.diary[d]||[]).length?Math.round(diaryTotals(d).k):0}));const logged=bars.filter(b=>b.v);
+ const avg=logged.length?Math.round(logged.reduce((a,b)=>a+b.v,0)/logged.length):0,okN=logged.filter(b=>Math.abs(b.v/calcDate(b.d).kcal-1)<=0.1).length;
  return `<div class="card"><div class="row between"><h2>Calo nạp so với mục tiêu</h2><span class="small muted">14 ngày</span></div>
  ${barChart(bars,{target:T.kcal,every:2,label:'Calo nạp 14 ngày',empty:'Chưa ghi nhật ký ăn uống. Ghi ở tab Ăn uống, mục Nhật ký.'})}
- ${logged.length?`<div class="legend small"><span><i class="sq good"></i>Trong khoảng ±10%</span><span><i class="sq warn"></i>Lệch nhiều</span><span><i class="ln dash"></i>Mục tiêu ${fmt(T.kcal,0)}</span></div><div class="small muted">${logged.length} ngày có ghi, trung bình ${fmt(avg,0)} kcal (${avg>=T.kcal?'+':''}${Math.round((avg/T.kcal-1)*100)}%). ${okN}/${logged.length} ngày sát mục tiêu.</div>`:''}</div>`}
+ ${logged.length?`<div class="legend small"><span><i class="sq good"></i>Trong khoảng ±10%</span><span><i class="sq warn"></i>Lệch nhiều</span><span><i class="ln dash"></i>Mục tiêu TB ${fmt(T.kcal,0)}</span></div><div class="small muted">${logged.length} ngày có ghi, trung bình ${fmt(avg,0)} kcal (${avg>=T.kcal?'+':''}${Math.round((avg/T.kcal-1)*100)}%). ${okN}/${logged.length} ngày sát mục tiêu.</div>`:''}</div>`}
 function rangeSeg(){return `<div class="seg">${[[30,'1 tháng'],[90,'3 tháng'],[180,'6 tháng'],[0,'Tất cả']].map(([v,l])=>`<button class="${chartRange===v?'on':''}" data-act="crange" data-v="${v}">${l}</button>`).join('')}</div>`}
 function vProgress(){
  const t=trend(),G2=GOALS[S.profile.goal],W=S.weights,first=W[0],last=W[W.length-1];
@@ -1422,7 +1429,8 @@ function vProfile(){
   <button class="primary" type="submit">Lưu hồ sơ</button></form>
  ${fixCard()}
  <div class="card"><h2>Cách tính</h2>
-  <div class="stats"><div class="stat"><span class="l">BMR</span><span class="v num">${fmt(T.bmr,0)}</span></div><div class="stat"><span class="l">TDEE</span><span class="v num">${fmt(T.tdee,0)}</span></div><div class="stat"><span class="l">Mục tiêu</span><span class="v num">${fmt(T.kcal,0)}</span></div></div>
+  <div class="stats"><div class="stat"><span class="l">BMR</span><span class="v num">${fmt(T.bmr,0)}</span></div><div class="stat"><span class="l">TDEE</span><span class="v num">${fmt(T.tdee,0)}</span></div><div class="stat"><span class="l">${kcalCyc()?'TB/ngày':'Mục tiêu'}</span><span class="v num">${fmt(T.kcal,0)}</span></div></div>
+  ${(()=>{const C=cycSplit();return `<div class="row between" style="gap:8px"><span class="small">${kcalCyc()&&(C.up||C.dn)?`Calo theo ngày: <b>ngày tập ${fmt(T.kcal+C.up,0)}</b>, <b>ngày nghỉ ${fmt(Math.max(T.floor,T.kcal-C.dn),0)}</b> kcal. Chỉ đổi tinh bột, tổng cả tuần giữ nguyên. Tự cập nhật khi bạn đổi ngày tập.`:'Calo giống nhau mọi ngày.'}</span><button type="button" class="sm ${kcalCyc()?'on':''}" data-act="kcalCyc">${kcalCyc()?'Tắt':'Bật'} chia theo ngày</button></div>`})()}
   <ul class="list-plain small"><li>BMR (năng lượng nghỉ) theo công thức Mifflin-St Jeor. Calo mục tiêu không bao giờ thấp hơn BMR.</li><li>TDEE = BMR × hệ số vận động ${S.profile.act}.</li><li>${esc(GOALS[S.profile.goal].n)}: ${GOALS[S.profile.goal].adj>0?'+':''}${Math.round(GOALS[S.profile.goal].adj*100)}% TDEE${S.kcalOffset?`, cộng điều chỉnh ${S.kcalOffset>0?'+':''}${S.kcalOffset} kcal theo cân nặng`:''}.</li><li>${S.profile.macro==='custom'?`Tự chọn: đạm ${S.profile.pct[0]}%, tinh bột ${S.profile.pct[1]}%, béo ${S.profile.pct[2]}%.`:`Đạm ${GOALS[S.profile.goal].prot} g/kg, chất béo 25% calo, còn lại là tinh bột.`} Hiện tại: ${T.p}g đạm, ${T.c}g tinh bột, ${T.f}g béo.</li></ul>
   ${S.profile.macro==='custom'&&T.p/T.w>2.6?`<div class="banner warn small">Mức đạm ${fmt(T.p/T.w,1)} g/kg khá cao. Trên 2,2 g/kg thường không giúp thêm cơ, mà làm thiếu tinh bột cho buổi tập.</div>`:''}
   <div class="small muted">Số liệu chỉ để tham khảo. Nếu có bệnh lý, hãy hỏi bác sĩ hoặc chuyên gia dinh dưỡng.</div></div>
@@ -1476,6 +1484,7 @@ document.addEventListener('click',e=>{
  const W0=_wkOv;if(b.dataset.w)_wkOv=b.dataset.w;else if(tab==='workout'&&woWk)_wkOv=woWk;
  try{switch(act){
  case 'selDay':selDay=+b.dataset.i;swapOpen=null;break;
+ case 'kcalCyc':S.kcalCycle=!kcalCyc();save();toast(kcalCyc()?'Đã bật chia calo theo ngày tập/nghỉ':'Calo giống nhau mọi ngày');break;
  case 'wowk':{const x=parseIso(woWk||curWk());x.setDate(x.getDate()+7*(+b.dataset.v));const k=iso(x);woWk=k===curWk()?null:k;swapOpen=null;break}
  case 'wowkNow':woWk=null;selDay=dow(today());swapOpen=null;break;
  case 'woGo':{const k=b.dataset.v;woWk=k===curWk()?null:k;swapOpen=null;break}
