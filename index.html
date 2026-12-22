@@ -390,6 +390,10 @@ const EX={
  cablepull1:{n:"Kéo cáp cao 1 tay quỳ gối",m:'Lưng xô',t:'c',pose:'vpull',yt:'single arm cable pulldown kneeling',
   cues:["Quỳ trước cáp cao, 1 tay cầm tay nắm", "Kéo khuỷu xuống sát sườn", "Về chậm, duỗi hết tay"],
   errs:["Xoay người kéo", "Nhún vai"],tip:"Thay tốt cho máy kéo xô."},
+ dbpullover:{n:'Pullover tạ đơn (nằm ghế)',m:'Lưng xô, ngực',t:'i',pose:'pushdown',yt:'dumbbell pullover',
+  cues:['Nằm ngang ghế, 2 tay ôm 1 quả tạ đơn trên ngực','Khuỷu hơi cong, hạ tạ ra sau đầu tới khi xô căng','Kéo tạ về trên ngực bằng lưng xô'],
+  errs:['Gập khuỷu nhiều thành bài tay sau','Hạ quá sâu gây đau vai'],
+  tip:'Thay cho kéo xô máy. Chọn tạ nhẹ, cảm nhận xô căng là được.'},
  levrow:{n:'Kéo máy đòn bẩy (đứng trên bàn để chân)',m:'Lưng giữa, lưng xô, vai sau',t:'c',pose:'bentrow',yt:'lever row machine',
   cues:['Đứng lên bàn để chân, 2 bàn chân rộng bằng hông','Gập hông khoảng 45°, lưng thẳng, gối hơi cong','Kéo tay cầm về bụng dưới, ép 2 bả vai lại','Hạ chậm tới khi duỗi thẳng tay'],
   errs:['Gù lưng','Giật người, dùng đà hông','Nhún vai lên tai'],
@@ -472,8 +476,8 @@ const EX={
   tip:'Bám xà khó thì dùng ghế có tựa tay.'}
 };
 const G={forearm:'Cẳng tay (cổ tay)',carry:'Cẳng tay, sức nắm',quads_lt:'Đùi, mông (nhẹ)',chest_mid:'Ngực giữa',chest_up:'Ngực trên',chest_iso:'Ngực trong',lats:'Lưng xô',midback:'Lưng giữa',lowback:'Lưng dưới',traps:'Cầu vai',front_delt:'Vai trước',side_delt:'Vai giữa',rear_delt:'Vai sau',biceps:'Tay trước',brach:'Cẳng tay',tri_long:'Tay sau đầu dài',tri_lat:'Tay sau đầu ngoài',quads:'Đùi trước',quads2:'Đùi trước, mông',quads_iso:'Đùi trước cô lập',ham_hinge:'Đùi sau (gập hông)',ham_curl:'Đùi sau (gập gối)',glutes:'Mông',calves:'Bắp chân',abs_up:'Bụng trên',abs_low:'Bụng dưới',core:'Lõi, bụng chéo'};
-const POOL={chest_mid:['bench','dbpress','chestpress','smithbench','pushup'],chest_up:['incline','inclinebb','cablefly','dbfly','inclinemachine'],chest_iso:['pecdeck','cablefly','dbfly'],lats:['latpull','pullup','straightarm','cablepull1'],midback:['cablerow','machinerow','dbrow','bbrow','tbarrow','levrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp','frontraise','arnold'],side_delt:['lateral','cablelateral','uprightrow'],rear_delt:['facepull','reardelt','dbreverse'],biceps:['curl','inclinecurl','preacher','cablecurl','ezcurl'],brach:['hammer'],tri_long:['overhead','skull'],tri_lat:['pushdown','dip','kickback'],quads:['squat','hacksquat','legpress','gobletsquat','smithsquat'],quads2:['legpress','bulgarian','lunge','hacksquat','gobletsquat'],quads_iso:['legext'],ham_hinge:['rdl','dbrdl','backext','pullthrough'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian','cablekick'],calves:['calf','seatedcalf','presscalf'],abs_up:['declinecrunch','cablecrunch'],abs_low:['kneeraise','legraise'],core:['plank','pallof','deadbug'],forearm:['wristcurl'],carry:['farmer'],quads_lt:['lunge','legpress','gobletsquat']};
-const s=(g,o)=>({g,o:o||0});
+const POOL={chest_mid:['bench','dbpress','chestpress','smithbench','pushup'],chest_up:['incline','inclinebb','cablefly','dbfly','inclinemachine'],chest_iso:['pecdeck','cablefly','dbfly'],lats:['latpull','pullup','straightarm','cablepull1','dbpullover'],midback:['cablerow','machinerow','dbrow','bbrow','tbarrow','levrow'],lowback:['backext'],traps:['shrug'],front_delt:['ohp','machineohp','frontraise','arnold'],side_delt:['lateral','cablelateral','uprightrow'],rear_delt:['facepull','reardelt','dbreverse'],biceps:['curl','inclinecurl','preacher','cablecurl','ezcurl'],brach:['hammer'],tri_long:['overhead','skull'],tri_lat:['pushdown','dip','kickback'],quads:['squat','hacksquat','legpress','gobletsquat','smithsquat'],quads2:['legpress','bulgarian','lunge','hacksquat','gobletsquat'],quads_iso:['legext'],ham_hinge:['rdl','dbrdl','backext','pullthrough'],ham_curl:['legcurl','seatedcurl'],glutes:['hipthrust','bulgarian','cablekick'],calves:['calf','seatedcalf','presscalf'],abs_up:['declinecrunch','cablecrunch'],abs_low:['kneeraise','legraise'],core:['plank','pallof','deadbug'],forearm:['wristcurl'],carry:['farmer'],quads_lt:['lunge','legpress','gobletsquat']};
+const s=(g,o,x)=>Object.assign({g,o:o||0},x||{});
 const TPL={
  FA:{n:'Toàn thân A',r:'Toàn thân',sl:[s('quads'),s('chest_mid'),s('lats'),s('ham_hinge'),s('side_delt'),s('tri_lat'),s('abs_up')]},
  FB:{n:'Toàn thân B',r:'Toàn thân',sl:[s('quads2'),s('chest_up'),s('midback'),s('ham_curl'),s('rear_delt'),s('biceps'),s('calves')]},
@@ -490,10 +494,15 @@ const TPL={
  AC:{n:'Tay và bụng (nhẹ)',r:'Tay, cẳng tay, bụng',all:2,sl:[s('biceps',1),s('tri_long'),s('brach'),s('tri_lat'),s('forearm'),s('carry'),s('abs_up'),s('core')]},
  LM:{n:'Chân chính',r:'Chân, mông',fs:3,restC:150,sl:[s('quads'),s('ham_hinge'),s('glutes'),s('ham_curl')]},
  LL:{n:'Chân nhẹ và cardio',r:'Chân nhẹ, cardio',fs:2,reps:'12–15',cardio:22,ct:'Đi bộ dốc hoặc đạp xe 20–25 phút. Tuần đầu giữ đều nhịp (nhịp tim 110–130). Từ tuần 2: 1 phút nhanh, 2 phút chậm, lặp lại. Xong giãn cơ 5 phút.',sl:[s('quads_lt'),s('quads_iso'),s('calves')]},
+ PA:{n:'Đẩy A: ngực, vai, tay sau',r:'Ngực, vai, tay sau',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('chest_mid',0,{id:'chestpress',reps:'6–10',rest:120}),s('chest_up',0,{id:'incline',reps:'6–10',rest:120}),s('front_delt',0,{id:'ohp',reps:'6–10',rest:120}),s('side_delt',0,{id:'lateral',reps:'10–15',rest:60}),s('tri_lat',0,{id:'pushdown',reps:'10–15',rest:60})]},
+ QA:{n:'Kéo A: lưng, vai sau, tay trước',r:'Lưng, vai sau, tay trước',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('midback',0,{id:'machinerow',reps:'6–10',rest:120}),s('midback',0,{id:'dbrow',reps:'6–10',rest:120}),s('lats',0,{id:'dbpullover',reps:'10–15',rest:60}),s('rear_delt',0,{id:'reardelt',reps:'10–15',rest:60}),s('biceps',0,{id:'curl',reps:'10–15',rest:60})]},
+ PB:{n:'Đẩy B: ngực, vai, tay sau',r:'Ngực, vai, tay sau',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('chest_up',0,{id:'inclinemachine',reps:'6–10',rest:120}),s('chest_iso',0,{id:'pecdeck',reps:'10–15',rest:60}),s('front_delt',0,{id:'machineohp',reps:'6–10',rest:120}),s('side_delt',0,{id:'cablelateral',reps:'10–15',rest:60}),s('tri_long',0,{id:'overhead',reps:'10–15',rest:60})]},
+ QB:{n:'Kéo B và bụng',r:'Lưng, vai sau, tay trước, bụng',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('midback',0,{id:'cablerow',reps:'6–10',rest:120}),s('midback',0,{id:'levrow',reps:'6–10',rest:120}),s('rear_delt',0,{id:'facepull',reps:'10–15',rest:60}),s('brach',0,{id:'hammer',reps:'10–15',rest:60}),s('abs_up',0,{id:'declinecrunch',reps:'12–15',rest:60})]},
  LG2:{n:'Chân B',r:'Chân, mông, bụng',sl:[s('quads',1),s('glutes',1),s('ham_hinge'),s('quads2',1),s('ham_curl',1),s('quads_iso'),s('calves',1),s('abs_low')]}
 };
+const PPL5=['PA','LM','QA','PB','QB'];
 const SPLITS={2:['FA','FB'],3:['FA','FB','FC'],4:['UA','LA','UB','LB'],5:['UA','LM','UB','LL','AC'],6:['PU','PL','LG','PU2','PL2','LG2']};
-const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Thân trên ×2, chân chính, chân nhẹ + cardio, tay và bụng',6:'Đẩy / Kéo / Chân x2'};
+const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Thân trên ×2, chân chính, chân nhẹ + cardio, tay và bụng',ppl:'Đẩy / Chân / Kéo / Đẩy / Kéo + bụng',6:'Đẩy / Kéo / Chân x2'};
 
 /* ===================== EXERCISE ANIMATION ===================== */
 const ST={h:[50,12],n:[50,21],p:[50,52],k:[50,72],a:[50,92],e:[50,36],w:[51,51]};
@@ -655,7 +664,7 @@ const daysBetween=(a,b)=>Math.round((b-a)/864e5);
 const KEY='gymplan.v1';
 const DEFAULT={v:2,wmode:'cooked',sample:true,onboarded:false,profile:{sex:'m',age:28,h:172,w:75,act:1.55,exp:'beg',who:'vp',tt:'chieu',goal:'recomp',macro:'auto',pct:[45,30,25]},days:[0,2,4],dur:60,cycleWeeks:0,planStart:'',swaps:{},log:{},sess:{},wk:{},hist:{},waist:[],exclude:[],weights:[],kcalOffset:0,adjLog:[],reroll:{},diary:{},light:{},planned:{},rej:{},customFoods:[],updatedAt:0};
 function clone(o){return JSON.parse(JSON.stringify(o))}
-function merge(x){const st=Object.assign(clone(DEFAULT),x||{});if(x&&!x.wkFix1&&weekKey()==='2026-12-07'&&JSON.stringify([...(x.days||[])].sort())==='[0,2,3,5,6]'){st.wk=st.wk||{};const o=st.wk['2026-12-07']||{};if(!o.days)st.wk['2026-12-07']={days:[0,2,3,4,6],tt:o.tt||{}}}st.wkFix1=1;if(x&&!x.tuneV&&x.onboarded&&(x.days||[]).length===5){st.tune={leg:true,upFrom:iso(today())}}st.tuneV=1;st.profile=Object.assign(clone(DEFAULT.profile),(x&&x.profile)||{});if(x&&x.v!==2){st.v=2;st.onboarded=!st.sample}if(!st.planStart)st.planStart=weekKey();return st}
+function merge(x){const st=Object.assign(clone(DEFAULT),x||{});if(x&&!x.wkFix1&&weekKey()==='2026-12-07'&&JSON.stringify([...(x.days||[])].sort())==='[0,2,3,5,6]'){st.wk=st.wk||{};const o=st.wk['2026-12-07']||{};if(!o.days)st.wk['2026-12-07']={days:[0,2,3,4,6],tt:o.tt||{}}}st.wkFix1=1;if(x&&!x.tuneV&&x.onboarded&&(x.days||[]).length===5){st.tune={leg:true,upFrom:iso(today())}}st.tuneV=1;if(x&&!x.pplV&&x.onboarded&&(x.days||[]).length===5&&!x.ppl5)st.ppl5='2026-12-28';st.pplV=1;st.profile=Object.assign(clone(DEFAULT.profile),(x&&x.profile)||{});if(x&&x.v!==2){st.v=2;st.onboarded=!st.sample}if(!st.planStart)st.planStart=weekKey();return st}
 let S=merge(null);
 try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
 
@@ -732,7 +741,8 @@ function cycleLen(){return S.cycleWeeks||(S.profile.exp==='adv'?3:4)}
 function cycleInfo(){const w=Math.max(0,Math.floor(daysBetween(parseIso(S.planStart),parseIso(weekKey()))/7));const L=cycleLen();return {no:Math.floor(w/L),week:w%L+1,len:L}}
 function wkO(){S.wk=S.wk||{};return S.wk[weekKey()]||null}
 function weekDays(){const o=wkO();return [...((o&&o.days)||S.days)].sort((a,b)=>a-b)}
-function splitKeys(){const days=weekDays();return SPLITS[S.days.length]||SPLITS[days.length]||[]}
+function splitOf(n){return n===5&&S.ppl5&&weekKey()>=S.ppl5?PPL5:SPLITS[n]}
+function splitKeys(){const days=weekDays();return splitOf(S.days.length)||SPLITS[days.length]||[]}
 function tplOk(t,days){const ks=splitKeys();return t&&days.every(d=>ks.includes(t[d]))}
 function planMap(){const days=weekDays();const tpl=splitKeys();const m={};if(!tpl.length)return m;const o=wkO();
  if(o&&o.tpl&&tplOk(o.tpl,days)){days.forEach(d=>m[d]=o.tpl[d]);return m}
@@ -742,12 +752,12 @@ function planMap(){const days=weekDays();const tpl=splitKeys();const m={};if(!tp
 function ttFor(day){const o=wkO();return (o&&o.tt&&o.tt[day])||S.profile.tt||'chieu'}
 function wkEdit(){S.wk=S.wk||{};const k=weekKey();const pm0=planMap();if(!S.wk[k])S.wk[k]={days:[...S.days],tt:{}};if(!S.wk[k].days)S.wk[k].days=[...S.days];S.wk[k].tt=S.wk[k].tt||{};if(!S.wk[k].tpl)S.wk[k].tpl=Object.assign({},pm0);
  const ck=curWk();Object.keys(S.wk).forEach(x=>{if(x<ck)delete S.wk[x]});return S.wk[k]}
-const sClass=k=>!k?'':k==='LL'?'legl':k==='AC'?'arm':/^(U|P[UL])/.test(k)?'up':/^L/.test(k)?'leg':k[0]==='F'?'full':k;
-const clash=(a,b)=>{const x=sClass(a),y=sClass(b);if(!x||!y)return false;if(x===y)return true;return (x==='leg'&&y==='legl')||(x==='legl'&&y==='leg')||x==='full'||y==='full'};
+const sClass=k=>!k?'':k==='LL'?'legl':k==='AC'?'arm':/^(PA|PB|PU)/.test(k)?'push':/^(QA|QB|PL)/.test(k)?'pull':/^U/.test(k)?'up':/^L/.test(k)?'leg':k[0]==='F'?'full':k;
+const clash=(a,b)=>{const x=sClass(a),y=sClass(b);if(!x||!y)return false;if(x===y)return true;if((x==='up'&&(y==='push'||y==='pull'))||(y==='up'&&(x==='push'||x==='pull')))return true;return (x==='leg'&&y==='legl')||(x==='legl'&&y==='leg')||x==='full'||y==='full'};
 function clashes(pm){const out=[];for(let d=0;d<6;d++)if(clash(pm[d],pm[d+1]))out.push(d);return out}
 function mvMap(pm,d,t){const m=Object.assign({},pm);m[t]=m[d];delete m[d];return m}
 function swMap(pm,d,k){const m=Object.assign({},pm),o=Object.keys(m).find(x=>+x!==d&&m[x]===k);if(o!==undefined)m[o]=m[d];m[d]=k;return m}
-function mapFor(days){const tpl=SPLITS[S.days.length]||SPLITS[days.length]||[];const m={};[...days].sort((a,b)=>a-b).forEach((d,i)=>m[d]=tpl[i%tpl.length]);return m}
+function mapFor(days){const tpl=splitOf(S.days.length)||SPLITS[days.length]||[];const m={};[...days].sort((a,b)=>a-b).forEach((d,i)=>m[d]=tpl[i%tpl.length]);return m}
 function dayCtl(day,ctx){const W=ctx==='meal'&&_wkOv?` data-w="${_wkOv}"`:'',TW=_wkOv&&_wkOv!==curWk()?'tuần đang chọn':'tuần này';const pm=planMap(),train=pm[day]!==undefined,o=wkO(),tt=ttFor(day),rest=[0,1,2,3,4,5,6].filter(i=>pm[i]===undefined&&i!==day);
  const defPm=(()=>{const k=weekKey(),sv=S.wk[k];delete S.wk[k];const r=planMap();if(sv)S.wk[k]=sv;return r})();
  const changed=o&&(JSON.stringify([...(o.days||S.days)].sort())!==JSON.stringify([...S.days].sort())||Object.keys(o.tt||{}).length||JSON.stringify(Object.entries(pm).sort())!==JSON.stringify(Object.entries(defPm).sort()));
@@ -772,11 +782,11 @@ const isLeg=T=>/Chân/.test(T.r);
 function session(key,dayIdx){
  const T=TPL[key],ci=cycleInfo(),x=S.profile.exp,g=S.profile.goal,used=new Set(),sw=S.swaps[ci.no]||{};
  const items=T.sl.map((sl,i)=>{
-  const pool=poolOf(sl.g),slotKey=key+':'+i;let id=sw[slotKey];if(id&&(S.noEq||[]).includes(id))id=null;
+  const pool=poolOf(sl.g),slotKey=key+':'+i;let id=sw[slotKey];if(id&&(S.noEq||[]).includes(id))id=null;if(!id&&sl.id&&EX[sl.id]&&!(S.noEq||[]).includes(sl.id)&&!used.has(sl.id))id=sl.id;
   if(!id||used.has(id)){let j=(ci.no+sl.o)%pool.length,tries=0;id=pool[j];while(used.has(id)&&tries<pool.length){j=(j+1)%pool.length;id=pool[j];tries++}}
   used.add(id);const e=EX[id];
   const sets=T.all?T.all:T.fs?(T.fs===2&&e.t!=='c'?3:T.fs):e.t==='c'?(x==='beg'?3:i===0?4:3):(x==='beg'?2:3);
-  return {slotKey,g:sl.g,id,e,sets,reps:T.reps&&e.t!=='core'?T.reps:repsFor(e),rest:e.t==='c'&&T.restC?T.restC:REST[e.t][g],ss:0};
+  return {slotKey,g:sl.g,id,e,sets,reps:sl.reps&&e.t!=='core'?sl.reps:T.reps&&e.t!=='core'?T.reps:repsFor(e),rest:sl.rest||(e.t==='c'&&T.restC?T.restC:REST[e.t][g]),ss:0};
  });
  const leg=isLeg(T),cardio=T.cardio!=null?T.cardio+5:leg?0:{giam_can:15,recomp:10,tang_co:0}[g];
  const est=()=>{let t=12+cardio;for(let i=0;i<items.length;i++){const it=items[i];if(it.ss===1){const nx=items[i+1];t+=Math.max(it.sets,nx.sets)*(1.5+it.rest/60);i++;continue}t+=it.sets*(0.75+it.rest/60)}return t};
@@ -786,6 +796,7 @@ function session(key,dayIdx){
  for(let i=items.length-1;i>=0&&!T.fs&&est()>S.dur;i--){if(items[i].e.t!=='c'&&items[i].sets>2)items[i].sets--}
  if(!T.fs&&est()>S.dur){for(let i=0;i<items.length-1&&est()>S.dur;i++){const a=items[i],b=items[i+1];if(a.e.t!=='c'&&b.e.t!=='c'&&!a.ss&&!b.ss){a.ss=1;b.ss=2;i++}}}
  for(let i=items.length-1;i>0&&!T.fs&&est()>S.dur;i--){if(items[i].e.t==='c'&&items[i].sets>2)items[i].sets--}
+ if(T.ssLast&&items.length>2){const a=items[items.length-2],b=items[items.length-1];if(a.e.t!=='c'&&b.e.t!=='c'){a.ss=1;b.ss=2}}
  const TU=S.tune||{};
  if(leg&&TU.leg&&!T.fs){const ab=items.filter(it=>it.e.t==='core');if(ab.length>1)items.splice(items.indexOf(ab[ab.length-1]),1);
   items.forEach((it,i)=>{const cap=it.e.t==='c'?(i===0?3:2):2;if(it.sets>cap)it.sets=cap});items.forEach(it=>{if(it.ss){it.ss=0}})}
@@ -798,7 +809,7 @@ function session(key,dayIdx){
 }
 /* Starting weights: beginner-male working weight for 8–12 reps with 2–3 reps in reserve, as a fraction of bodyweight.
    k: d=dumbbell (per hand), b=barbell (total, incl. 20kg bar), m=machine/cable stack, a=assist (lower = harder) */
-const START={levrow:[0.15,'m'],pullthrough:[0.15,'m'],frontraise:[0.06,'d'],arnold:[0.09,'d'],uprightrow:[0.2,'m'],dbreverse:[0.04,'d'],dbfly:[0.08,'d'],smithbench:[0.35,'b'],inclinemachine:[0.3,'m'],straightarm:[0.15,'m'],cablepull1:[0.15,'m'],tbarrow:[0.3,'b'],cablecurl:[0.15,'m'],ezcurl:[0.25,'m'],skull:[0.18,'m'],kickback:[0.05,'d'],gobletsquat:[0.2,'d'],smithsquat:[0.45,'b'],dbrdl:[0.18,'d'],cablekick:[0.08,'m'],presscalf:[0.8,'m'],declinecrunch:[.07,'m'],wristcurl:[.06,'d'],squat:[.5,'b'],hacksquat:[.5,'m'],legpress:[1,'m'],bulgarian:[.1,'d'],lunge:[.1,'d'],legext:[.35,'m'],rdl:[.5,'b'],legcurl:[.25,'m'],seatedcurl:[.3,'m'],hipthrust:[.6,'b'],calf:[.5,'m'],seatedcalf:[.3,'m'],
+const START={dbpullover:[.12,'d'],levrow:[0.15,'m'],pullthrough:[0.15,'m'],frontraise:[0.06,'d'],arnold:[0.09,'d'],uprightrow:[0.2,'m'],dbreverse:[0.04,'d'],dbfly:[0.08,'d'],smithbench:[0.35,'b'],inclinemachine:[0.3,'m'],straightarm:[0.15,'m'],cablepull1:[0.15,'m'],tbarrow:[0.3,'b'],cablecurl:[0.15,'m'],ezcurl:[0.25,'m'],skull:[0.18,'m'],kickback:[0.05,'d'],gobletsquat:[0.2,'d'],smithsquat:[0.45,'b'],dbrdl:[0.18,'d'],cablekick:[0.08,'m'],presscalf:[0.8,'m'],declinecrunch:[.07,'m'],wristcurl:[.06,'d'],squat:[.5,'b'],hacksquat:[.5,'m'],legpress:[1,'m'],bulgarian:[.1,'d'],lunge:[.1,'d'],legext:[.35,'m'],rdl:[.5,'b'],legcurl:[.25,'m'],seatedcurl:[.3,'m'],hipthrust:[.6,'b'],calf:[.5,'m'],seatedcalf:[.3,'m'],
  bench:[.45,'b'],dbpress:[.15,'d'],chestpress:[.4,'m'],incline:[.12,'d'],inclinebb:[.35,'b'],pecdeck:[.3,'m'],cablefly:[.08,'m'],
  latpull:[.45,'m'],pullup:[.55,'a'],cablerow:[.45,'m'],machinerow:[.4,'m'],dbrow:[.18,'d'],bbrow:[.4,'b'],shrug:[.2,'d'],
  ohp:[.1,'d'],machineohp:[.3,'m'],lateral:[.05,'d'],cablelateral:[.04,'m'],facepull:[.2,'m'],reardelt:[.15,'m'],
@@ -1037,10 +1048,10 @@ function vToday(){
 function dayStrip(sel,act,mode){const pm=planMap(),td=weekKey()===curWk()?dow(today()):-1;return `<div class="days" role="tablist">${DAYN.map((n,i)=>`<button class="day ${i===sel?'sel':''} ${pm[i]!==undefined?'train':''} ${i===td?'today':''}" data-act="${act}" data-i="${i}" aria-selected="${i===sel}"><span>${n}</span><small>${mode==='train'?(pm[i]!==undefined?'Tập':'Nghỉ'):pad(dayDate(i).getDate())}</small></button>`).join('')}</div>`}
 function scheduleCard(){
  const ci=cycleInfo(),bigWeek=S.profile.exp==='beg'&&S.days.length>=5;
- return `<details class="card" style="gap:0" data-panel="sched" ${(S.days.length<2||openPanels.has('sched'))?'open':''}><summary class="plain row between"><span><h2 style="display:inline">Tuỳ chỉnh lịch</h2><br><span class="small">${S.days.length} buổi/tuần · ${S.dur} phút · ${esc(SPLITNAME[S.days.length]||'Chọn ít nhất 2 ngày')}</span></span><span class="muted">Sửa</span></summary>
+ return `<details class="card" style="gap:0" data-panel="sched" ${(S.days.length<2||openPanels.has('sched'))?'open':''}><summary class="plain row between"><span><h2 style="display:inline">Tuỳ chỉnh lịch</h2><br><span class="small">${S.days.length} buổi/tuần · ${S.dur} phút · ${esc((splitOf(S.days.length)===PPL5?SPLITNAME.ppl:SPLITNAME[S.days.length])||'Chọn ít nhất 2 ngày')}</span></span><span class="muted">Sửa</span></summary>
   <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
-  <div class="small muted">Chọn ngày tập (2–6 ngày)</div><div class="chips">${DAYL.map((n,i)=>`<button class="chip ${S.days.includes(i)?'on':''}" data-act="toggleDay" data-i="${i}">${n}</button>`).join('')}</div>
-  ${bigWeek?(S.days.length===5?`<div class="banner info small"><b>Lịch 5 buổi: 2 buổi thân trên, 1 buổi chân chính, 1 buổi chân nhẹ và cardio, 1 buổi tay và bụng (nhẹ, 2 hiệp mỗi bài).</b>Buổi chân chính 4 bài × 3 hiệp, nghỉ 2–3 phút ở bài lớn. 2 tuần đầu dùng tạ nhẹ, mỗi hiệp còn sức làm thêm 2–3 lần. Mỏi kéo dài thì chuyển buổi cuối tuần thành tập nhẹ.</div>`:`<div class="banner warn small"><b>Người mới nên tập 3–4 buổi mỗi tuần.</b>Cơ cần 48 giờ để hồi phục. Tập 5–6 buổi ngay từ đầu dễ quá tải và chấn thương.</div>`):''}
+  ${S.days.length===5?`<div class="small muted">Kiểu lịch 5 buổi</div><div class="seg"><button type="button" class="${S.ppl5?'':'on'}" data-act="ppl5" data-v="0">Thân trên / chân / tay</button><button type="button" class="${S.ppl5?'on':''}" data-act="ppl5" data-v="1">Đẩy / Kéo / Chân</button></div>${S.ppl5&&S.ppl5>curWk()?`<div class="small muted">Đẩy / Kéo / Chân bắt đầu từ ${dm(S.ppl5)}. Các tuần trước vẫn theo lịch cũ.</div>`:''}`:''}<div class="small muted">Chọn ngày tập (2–6 ngày)</div><div class="chips">${DAYL.map((n,i)=>`<button class="chip ${S.days.includes(i)?'on':''}" data-act="toggleDay" data-i="${i}">${n}</button>`).join('')}</div>
+  ${bigWeek?(S.days.length===5&&splitOf(5)===PPL5?`<div class="banner info small"><b>Lịch Đẩy / Kéo / Chân: T2 Đẩy A, T4 Chân, T5 Kéo A, T7 Đẩy B, CN Kéo B và bụng.</b>Mỗi bài 3 hiệp. Bài chính 6–10 lần, nghỉ 2 phút; bài phụ 10–15 lần, nghỉ 60 giây, 2 bài cuối tập xen kẽ. Phần tạ khoảng 50 phút, sau đó đi bộ dốc 20 phút (trừ ngày chân). Đủ số lần tối đa ở cả 3 hiệp thì tăng 2–2,5 kg.</div>`:S.days.length===5?`<div class="banner info small"><b>Lịch 5 buổi: 2 buổi thân trên, 1 buổi chân chính, 1 buổi chân nhẹ và cardio, 1 buổi tay và bụng (nhẹ, 2 hiệp mỗi bài).</b>Buổi chân chính 4 bài × 3 hiệp, nghỉ 2–3 phút ở bài lớn. 2 tuần đầu dùng tạ nhẹ, mỗi hiệp còn sức làm thêm 2–3 lần. Mỏi kéo dài thì chuyển buổi cuối tuần thành tập nhẹ.</div>`:`<div class="banner warn small"><b>Người mới nên tập 3–4 buổi mỗi tuần.</b>Cơ cần 48 giờ để hồi phục. Tập 5–6 buổi ngay từ đầu dễ quá tải và chấn thương.</div>`):''}
   <div class="small muted">Điều chỉnh theo cảm nhận</div><div class="chips"><button class="chip ${(S.tune||{}).leg?'on':''}" data-act="tuneLeg">Thân dưới nhẹ hơn</button><button class="chip ${(S.tune||{}).upFrom?'on':''}" data-act="tuneUp">Tạ thân trên nhẹ hơn</button></div>
   ${(S.tune||{}).leg||(S.tune||{}).upFrom?`<div class="small muted">${(S.tune||{}).leg?'Thân dưới: bớt 1 bài bụng, bài chính 3 hiệp, các bài khác 2 hiệp, không đi bộ sau tập. ':''}${(S.tune||{}).upFrom?'Thân trên: giảm khoảng 12% so với mức tạ đã ghi, sau đó tăng chậm từng nấc nhỏ.':''}</div>`:''}
   <div class="small muted">Phòng tập không có (app tự thay bài khác)</div><div class="chips">${EQ.map(([id,n])=>`<button class="chip ${(S.noEq||[]).includes(id)?'on':''}" data-act="noEq" data-v="${id}">${n}</button>`).join('')}</div>
@@ -1489,6 +1500,7 @@ document.addEventListener('click',e=>{
  const W0=_wkOv;if(b.dataset.w)_wkOv=b.dataset.w;else if(tab==='workout'&&woWk)_wkOv=woWk;
  try{switch(act){
  case 'selDay':selDay=+b.dataset.i;swapOpen=null;break;
+ case 'ppl5':{if(b.dataset.v==='1'){if(!S.ppl5)S.ppl5=curWk()}else delete S.ppl5;save();toast(S.ppl5?'Đã chọn lịch Đẩy / Kéo / Chân':'Đã về lịch thân trên / chân / tay');break}
  case 'kcalCyc':S.kcalCycle=!kcalCyc();save();toast(kcalCyc()?'Đã bật chia calo theo ngày tập/nghỉ':'Calo giống nhau mọi ngày');break;
  case 'wowk':{const x=parseIso(woWk||curWk());x.setDate(x.getDate()+7*(+b.dataset.v));const k=iso(x);woWk=k===curWk()?null:k;swapOpen=null;break}
  case 'wowkNow':woWk=null;selDay=dow(today());swapOpen=null;break;
