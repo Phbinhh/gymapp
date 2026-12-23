@@ -498,9 +498,10 @@ const TPL={
  QA:{n:'Kéo A: lưng, vai sau, tay trước',r:'Lưng, vai sau, tay trước',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('midback',0,{id:'machinerow',reps:'6–10',rest:120}),s('midback',0,{id:'dbrow',reps:'6–10',rest:120}),s('lats',0,{id:'dbpullover',reps:'10–15',rest:60}),s('rear_delt',0,{id:'reardelt',reps:'10–15',rest:60}),s('biceps',0,{id:'curl',reps:'10–15',rest:60})]},
  PB:{n:'Đẩy B: ngực, vai, tay sau',r:'Ngực, vai, tay sau',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('chest_up',0,{id:'inclinemachine',reps:'6–10',rest:120}),s('chest_iso',0,{id:'pecdeck',reps:'10–15',rest:60}),s('front_delt',0,{id:'machineohp',reps:'6–10',rest:120}),s('side_delt',0,{id:'cablelateral',reps:'10–15',rest:60}),s('tri_long',0,{id:'overhead',reps:'10–15',rest:60})]},
  QB:{n:'Kéo B và bụng',r:'Lưng, vai sau, tay trước, bụng',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('midback',0,{id:'cablerow',reps:'6–10',rest:120}),s('midback',0,{id:'levrow',reps:'6–10',rest:120}),s('rear_delt',0,{id:'facepull',reps:'10–15',rest:60}),s('brach',0,{id:'hammer',reps:'10–15',rest:60}),s('abs_up',0,{id:'declinecrunch',reps:'12–15',rest:60})]},
+ UX:{n:'Thân trên tổng hợp',r:'Ngực, lưng, vai, tay',fs:3,ssLast:1,cardio:20,ct:'Đi bộ dốc 20 phút sau tạ (dốc 8–12%, 5–6 km/h, nhịp tim 110–130).',sl:[s('chest_mid',0,{id:'chestpress',reps:'6–10',rest:120}),s('midback',0,{id:'cablerow',reps:'6–10',rest:120}),s('front_delt',0,{id:'ohp',reps:'6–10',rest:120}),s('lats',0,{id:'dbpullover',reps:'10–15',rest:60}),s('biceps',0,{id:'curl',reps:'10–15',rest:60}),s('tri_lat',0,{id:'pushdown',reps:'10–15',rest:60})]},
  LG2:{n:'Chân B',r:'Chân, mông, bụng',sl:[s('quads',1),s('glutes',1),s('ham_hinge'),s('quads2',1),s('ham_curl',1),s('quads_iso'),s('calves',1),s('abs_low')]}
 };
-const PPL5=['PA','LM','QA','PB','QB'];
+const PPL5=['PA','LM','QA','PB','QB'],PPL4=['PA','LM','QA','UX'];
 const SPLITS={2:['FA','FB'],3:['FA','FB','FC'],4:['UA','LA','UB','LB'],5:['UA','LM','UB','LL','AC'],6:['PU','PL','LG','PU2','PL2','LG2']};
 const SPLITNAME={2:'Toàn thân 2 buổi',3:'Toàn thân 3 buổi',4:'Thân trên / thân dưới',5:'Thân trên ×2, chân chính, chân nhẹ + cardio, tay và bụng',ppl:'Đẩy / Chân / Kéo / Đẩy / Kéo + bụng',6:'Đẩy / Kéo / Chân x2'};
 
@@ -742,7 +743,10 @@ function cycleInfo(){const w=Math.max(0,Math.floor(daysBetween(parseIso(S.planSt
 function wkO(){S.wk=S.wk||{};return S.wk[weekKey()]||null}
 function weekDays(){const o=wkO();return [...((o&&o.days)||S.days)].sort((a,b)=>a-b)}
 function splitOf(n){return n===5&&S.ppl5&&weekKey()>=S.ppl5?PPL5:SPLITS[n]}
-function splitKeys(){const days=weekDays();return splitOf(S.days.length)||SPLITS[days.length]||[]}
+function isPPLwk(){return splitOf(S.days.length)===PPL5}
+function splitKeys(){const days=weekDays();if(isPPLwk()&&days.length===4)return PPL4;return splitOf(S.days.length)||SPLITS[days.length]||[]}
+/* 4-session PPL week: leg stays on its day (or moves to the 2nd-to-last day), the other days get Push A, Pull A, then full upper */
+function ppl4Map(days,pm){const d=[...days].sort((a,b)=>a-b),m={};let leg=d.find(x=>pm&&pm[x]==='LM');if(leg===undefined)leg=d[d.length-2];m[leg]='LM';const rest=d.filter(x=>x!==leg);const P=[['PA','QA','UX'],['PA','UX','QA'],['UX','PA','QA'],['QA','PA','UX'],['UX','QA','PA'],['QA','UX','PA']];let best=null,bc=99;for(const o of P){const t=Object.assign({},m);o.forEach((k,i)=>t[rest[i]]=k);const c=clashes(t).length;if(c<bc){bc=c;best=t}}return best}
 function tplOk(t,days){const ks=splitKeys();return t&&days.every(d=>ks.includes(t[d]))}
 function planMap(){const days=weekDays();const tpl=splitKeys();const m={};if(!tpl.length)return m;const o=wkO();
  if(o&&o.tpl&&tplOk(o.tpl,days)){days.forEach(d=>m[d]=o.tpl[d]);return m}
@@ -1101,6 +1105,7 @@ function woNav(){const wk=woWk||curWk(),a=parseIso(wk),e=new Date(a);e.setDate(e
  const rows=[0,1,2,3].map(i=>{const x=new Date(monday(today()));x.setDate(x.getDate()+7*(off+i));const k=iso(x);return withWeek(k,()=>{const pm=planMap(),ci=cycleInfo(),o=wkO(),ch=o&&(o.days||o.tpl||Object.keys(o.tt||{}).length);
   return `<button class="ghost" style="text-align:left;display:flex;flex-direction:column;gap:2px;align-items:stretch${k===wk?';border-color:var(--accent)':''}" data-act="woGo" data-v="${k}"><span class="row between"><b>${woLbl(off+i)} · ${dm(k)}</b><span class="small muted">Chu kỳ ${ci.no+1} · tuần ${ci.week}/${ci.len}${ci.week===1&&ci.no>0?' · đổi bài mới':''}${ch?' · đã chỉnh':''}</span></span><span class="small" style="color:var(--ink);font-weight:400">${Object.keys(pm).sort((p,q)=>p-q).map(d=>`${DAYN[d]} ${esc(TPL[pm[d]].n)}`).join(' · ')||'Không có buổi'}</span></button>`})}).join('');
  return `<div class="card wknav"><div class="row between" style="gap:8px"><button class="ghost" data-act="wowk" data-v="-1" aria-label="Tuần trước" ${off<=-4?'disabled':''}>‹</button><span style="text-align:center"><b>${woLbl(off)}</b><br><span class="small muted">${dm(wk)} – ${dm(iso(e))}/${e.getFullYear()}</span></span><button class="ghost" data-act="wowk" data-v="1" aria-label="Tuần sau" ${off>=12?'disabled':''}>›</button></div>
+ ${isPPLwk()?(()=>{const n=weekDays().length;return `<div class="seg" style="margin-top:8px"><button class="${n===5?'on':''}" data-act="wkN" data-v="5">5 buổi</button><button class="${n===4?'on':''}" data-act="wkN" data-v="4">4 buổi</button></div>${n===4?'<div class="small muted" style="margin-top:6px">Tuần 4 buổi: Đẩy A, Chân, Kéo A và 1 buổi thân trên tổng hợp. Dời ngày ở nút "Đổi" của từng ngày.</div>':''}`})():''}
  <details data-panel="wo4" ${openPanels.has('wo4')?'open':''}><summary class="plain small" style="color:var(--accent);margin-top:8px">Xem nhanh 4 tuần ${off===0?'tới':'từ tuần này'}</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${rows}</div></details>
  ${off!==0?`<button class="ghost sm" data-act="wowkNow">Về tuần này</button>`:''}</div>`}
 function vWorkout(){return withWeek(woWk,vWorkout0)}
@@ -1501,6 +1506,7 @@ document.addEventListener('click',e=>{
  try{switch(act){
  case 'selDay':selDay=+b.dataset.i;swapOpen=null;break;
  case 'ppl5':{if(b.dataset.v==='1'){if(!S.ppl5)S.ppl5=curWk()}else delete S.ppl5;save();toast(S.ppl5?'Đã chọn lịch Đẩy / Kéo / Chân':'Đã về lịch thân trên / chân / tay');break}
+ case 'wkN':{const n=+b.dataset.v,cur=weekDays();if(n===cur.length)break;const w=wkEdit();if(n===4){const pm=planMap();const drop=cur.includes(6)?6:cur[cur.length-1];w.days=cur.filter(x=>x!==drop);w.tpl=ppl4Map(w.days,pm)}else{w.days=[...S.days];delete w.tpl}save();toast((weekKey()===curWk()?'Tuần này':'Tuần '+dm(weekKey()))+(n===4?': 4 buổi (Đẩy A, Chân, Kéo A, thân trên tổng hợp)':': về 5 buổi'));break}
  case 'kcalCyc':S.kcalCycle=!kcalCyc();save();toast(kcalCyc()?'Đã bật chia calo theo ngày tập/nghỉ':'Calo giống nhau mọi ngày');break;
  case 'wowk':{const x=parseIso(woWk||curWk());x.setDate(x.getDate()+7*(+b.dataset.v));const k=iso(x);woWk=k===curWk()?null:k;swapOpen=null;break}
  case 'wowkNow':woWk=null;selDay=dow(today());swapOpen=null;break;
@@ -1529,8 +1535,8 @@ document.addEventListener('click',e=>{
   kgI.value=x.kg;rI.value=x.reps;b.classList.toggle('on',!!x.done);b.textContent=x.done?'✓':'';const det=b.closest('details.ex');const all=L.sets.every(z=>z.done);det.classList.toggle('done',all);const ix=det.querySelector('.idx');if(all)ix.textContent='✓';else{ix.textContent=[...document.querySelectorAll('details.ex')].indexOf(det)+1}refreshReview();return}
  case 'sx':{S.sess=S.sess||{};const m=S.sess[b.dataset.d]=S.sess[b.dataset.d]||{};const f=b.dataset.f;let v=b.dataset.v;if(f==='rpe')v=+v;m[f]=m[f]===v?undefined:v;save();const op=document.querySelector('#review details.more')?.open;refreshReview();if(op)document.querySelector('#review details.more').open=true;return}
  case 'wkTrain':{const d=+b.dataset.i,w=wkEdit();const on=b.dataset.v==='1';const had=w.days.includes(d);w.days=w.days.filter(x=>x!==d);if(on)w.days.push(d);if(w.days.length<1){w.days.push(d);toast('Cần ít nhất 1 buổi trong tuần');}
- if(w.days.includes(d)&&!had){const ks=splitKeys(),used=Object.entries(w.tpl).filter(([x])=>w.days.includes(+x)&&+x!==d).map(e=>e[1]);w.tpl[d]=ks.find(k=>!used.includes(k))||ks[0]}else if(!w.days.includes(d))delete w.tpl[d];save();toast(`${DAYL[d]} ${weekKey()===curWk()?'tuần này':dm(iso(dayDate(d)))}: ${on?'tập':'nghỉ'}`);break}
- case 'wkMove':{const d=+b.dataset.i,t=+b.dataset.v,w=wkEdit();w.days=w.days.filter(x=>x!==d).concat(t);w.tpl[t]=w.tpl[d];delete w.tpl[d];if(w.tt[d]){w.tt[t]=w.tt[d];delete w.tt[d]}save();selDay=t;toast(`Đã dời buổi sang ${DAYL[t].toLowerCase()}`);break}
+ if(isPPLwk()&&w.days.length===4){w.tpl=ppl4Map(w.days,w.tpl)}else if(isPPLwk()&&w.days.length===5){delete w.tpl}else if(w.days.includes(d)&&!had){const ks=splitKeys(),used=Object.entries(w.tpl).filter(([x])=>w.days.includes(+x)&&+x!==d).map(e=>e[1]);w.tpl[d]=ks.find(k=>!used.includes(k))||ks[0]}else if(!w.days.includes(d))delete w.tpl[d];save();toast(`${DAYL[d]} ${weekKey()===curWk()?'tuần này':dm(iso(dayDate(d)))}: ${on?'tập':'nghỉ'}`);break}
+ case 'wkMove':{const d=+b.dataset.i,t=+b.dataset.v,w=wkEdit();w.days=w.days.filter(x=>x!==d).concat(t);w.tpl=w.tpl||{};w.tpl[t]=w.tpl[d];delete w.tpl[d];if(w.tt[d]){w.tt[t]=w.tt[d];delete w.tt[d]}save();selDay=t;toast(`Đã dời buổi sang ${DAYL[t].toLowerCase()}`);break}
  case 'wkTT':{const d=+b.dataset.i,w=wkEdit();if(b.dataset.v===S.profile.tt)delete w.tt[d];else w.tt[d]=b.dataset.v;save();break}
  case 'wkTpl':{const d=+b.dataset.i,k=b.dataset.v,w=wkEdit();const pm=planMap();if(pm[d]===k)break;const m=swMap(pm,d,k);w.tpl=m;save();const c=clashes(m);toast(c.length?`Đã đổi. Lưu ý: ${DAYL[c[0]]} và ${DAYL[c[0]+1]} cùng nhóm cơ`:`${DAYL[d]}: ${TPL[k].n}`);break}
  case 'tplDef':{const pm=planMap();S.days=Object.keys(pm).map(Number).sort((a,b)=>a-b);S.dayTpl=Object.assign({},pm);const w=wkO();if(w){delete w.tpl;delete w.days;if(!Object.keys(w.tt||{}).length)delete S.wk[weekKey()]}save();toast('Đã lưu làm lịch mặc định');break}
